@@ -1324,6 +1324,92 @@ Every load-bearing element now lands within **±2.3 CSS px** of the reference; t
 - **Background photography — ASSET PENDING.** The leaf shadow shape and the curved plinth the cards rest on cannot be reproduced by the CSS fallback; no placeholder was created.
 - **Decorative gold rule sits 5.8px lower** than the reference because our brand mark glyph is taller than the reference's.
 
+## 2026-08-05 Local Git initialisation and first commit
+
+| Field | Value |
+|---|---|
+| Date | 2026-08-05 |
+| Scope | Local `git init` and first commit only |
+| Branch | `main` |
+| Commit | `976da39 feat: complete conversation card game v1 release candidate` |
+| Author and committer | `Gary <210468199+neo423@users.noreply.github.com>` |
+| Remote | **none** — no remote configured, nothing pushed |
+| Repository created | **no** |
+
+Not performed, per instruction: `gh repo create`, `git remote add`, `git push`,
+GitHub repository, Actions workflow, Pages, deployment.
+
+### History slimming
+
+`tests/manual/screenshots/` and `docs/references/` added to `.gitignore`.
+Both remain on disk in full (63 files / 9.5 MB and 1 file / 1.8 MB); neither
+is tracked.
+
+| | Files | Size |
+|---|---:|---:|
+| Before | 202 | 12.78 MB |
+| **Committed** | **139** | **1.70 MB** |
+
+### A defect found and fixed before the commit stood
+
+`core.autocrlf=true` is set globally on this machine, so Git rewrites LF to
+CRLF **on checkout**. This repository verifies itself by SHA-256, so that
+conversion is not cosmetic. Measured on a real clone of the first commit:
+
+| Symptom | Result |
+|---|---|
+| `gsap.min.js` | 72,225 bytes with 11 CRLF pairs, against 72,214 at origin |
+| GSAP vs its recorded `SOURCE.txt` hash | **MISMATCH** — contradicting `NOTICE.md`'s "redistributed unmodified" |
+| 19 protected files | **all 19 changed** |
+| `npm test` in the clone | **479 / 481, 2 failed** |
+
+A fresh clone of the repository failed the repository's own integrity guards.
+
+Fixed by adding `.gitattributes`: `* text=auto eol=lf`, explicit `binary` for
+raster formats, and `-text` on the vendored GSAP runtime. The index was
+renormalised and the commit amended — nothing had been pushed, so the history
+still contains exactly one commit.
+
+Re-verified on a second real clone:
+
+| Check | Result |
+|---|---|
+| `gsap.min.js` | 72,214 bytes, **0 CRLF**, provenance hash **MATCH** |
+| 19 protected files | **0 changed** |
+| `conversation-mark.svg` pin | intact |
+| Five icon binaries | byte-identical to origin, hash for hash |
+| `npm test` in the clone | **481 / 481** |
+
+This is a Git-level file only. No production behaviour, gameplay, visual or
+asset content was altered.
+
+### Pre-commit verification
+
+`npm test` **481 / 481**; `node --check` 84 files, 0 errors; 19 protected
+hashes unchanged; secret scan clean (validated against a bait file);
+`tests/manual/screenshots`, `docs/references`, `dist/` and `.claude/` all
+confirmed untracked.
+
+### Author identity — resolved
+
+The commit was first made with the machine's existing global identity,
+`Gary <gary@example.com>`, which would not have attributed it to the `neo423`
+GitHub account. Corrected before any push:
+
+- `user.name` and `user.email` set **repository-locally only**; the global
+  configuration was deliberately left untouched and still reads
+  `Gary <gary@example.com>`.
+- The first commit was amended with `--reset-author`, so **both** author and
+  committer are now `Gary <210468199+neo423@users.noreply.github.com>`.
+- The amend replaced the original commit, so the first commit is now
+  **`976da39`**. The superseded commit is unreachable and is deliberately not
+  named anywhere, so no dead hash is left in the repository.
+
+The noreply address links the commit to the GitHub account without exposing a
+real mailbox.
+
+---
+
 ## 2026-08-05 Pre-Git Release Gate
 
 | Field | Value |
