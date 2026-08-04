@@ -1,0 +1,26 @@
+# Line endings
+#
+# This repository verifies itself by SHA-256: nineteen protected gameplay
+# files, the in-app SVG mark, and the vendored GSAP runtime are all checked
+# against recorded hashes. Any line-ending conversion on checkout changes
+# those bytes and the checks fail.
+#
+# So every text file is stored and checked out as LF on every platform,
+# regardless of the user's core.autocrlf setting.
+* text=auto eol=lf
+
+# Binary assets: never inspected, never converted.
+*.png binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.woff binary
+*.woff2 binary
+
+# The vendored GSAP runtime is redistributed byte-for-byte as published, as
+# NOTICE.md states, and is verified against the SHA-256 recorded in
+# assets/vendor/gsap/SOURCE.txt. Exclude it from conversion entirely.
+assets/vendor/gsap/gsap.min.js -text

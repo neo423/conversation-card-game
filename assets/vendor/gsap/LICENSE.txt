@@ -1,0 +1,18 @@
+GSAP 3.12.5 License Notice
+
+This notice is preserved from the official gsap@3.12.5 npm package metadata
+and README distributed in the package archive.
+
+Standard "no charge" license:
+https://gsap.com/standard-license
+
+Club GSAP members get additional rights:
+https://gsap.com/licensing/
+
+Why GreenSock does not use an MIT license:
+https://gsap.com/why-license/
+
+Copyright (c) 2008-2023, GreenSock. All rights reserved.
+
+The linked standard license contains the governing terms. SOURCE.txt records
+the exact package, integrity, archive hash, and notice locations used here.

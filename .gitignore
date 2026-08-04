@@ -1,0 +1,47 @@
+# Build / deployment staging
+# The GitHub Pages artifact is assembled into dist/ from the allowlist in
+# docs/deployment-allowlist-2026-08-04.md. It is generated, never committed.
+/dist/
+
+# Dependencies
+# The project has no runtime or build dependencies today. This entry only
+# guards against a future tool creating one.
+node_modules/
+
+# Heavy QA and design evidence — kept on disk, kept out of history
+# These are process evidence, not product. Together they are ~11.4 MB of the
+# repository's 12.8 MB, and Git history is effectively permanent, so they stay
+# local. The measured values they support are recorded as text in
+# tests/manual/v1-browser-qa.md, which IS committed.
+tests/manual/screenshots/
+docs/references/
+
+# NOTE: assets/vendor/gsap/gsap.min.js is a committed production runtime.
+# Never add a blanket *.min.js rule here.
+
+# Temporary working directories
+.tmp/
+*.tmp
+*.log
+npm-debug.log*
+
+# Local environment
+.env
+.env.*
+
+# Editor and IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Agent and local tooling settings
+.claude/
+
+# OS metadata
+.DS_Store
+.AppleDouble
+Thumbs.db
+ehthumbs.db
+desktop.ini

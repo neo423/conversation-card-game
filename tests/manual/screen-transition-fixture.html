@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Visual Redesign Task 7 Screen Transition QA</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        min-height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+
+      iframe {
+        display: block;
+        width: 100vw;
+        height: 100dvh;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body data-qa-state="loading">
+    <iframe
+      title="Task 7 production screen transition"
+      src="../../index.html"
+    ></iframe>
+    <script type="module" src="./screen-transition-fixture.mjs"></script>
+  </body>
+</html>

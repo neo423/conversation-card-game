@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "category": "everyday",
+    "level": 1,
+    "question": "最近有哪一個小瞬間，讓你忽然覺得今天很好？"
+  },
+  {
+    "id": 2,
+    "category": "memory",
+    "level": 1,
+    "question": "小時候的你，最期待一天中的哪個時刻？"
+  },
+  {
+    "id": 3,
+    "category": "relationship",
+    "level": 1,
+    "question": "我做過哪件小事，曾經讓你覺得被放在心上？"
+  },
+  {
+    "id": 4,
+    "category": "future",
+    "level": 1,
+    "question": "如果明天多出一個完全空白的下午，你想怎麼度過？"
+  },
+  {
+    "id": 5,
+    "category": "everyday",
+    "level": 2,
+    "question": "最近有什麼習慣，正在悄悄改變你的生活？"
+  },
+  {
+    "id": 6,
+    "category": "memory",
+    "level": 2,
+    "question": "哪一種氣味，總能立刻把你帶回某段回憶？"
+  },
+  {
+    "id": 7,
+    "category": "identity",
+    "level": 2,
+    "question": "別人通常最先看見你的哪一面？那是真正的你嗎？"
+  },
+  {
+    "id": 8,
+    "category": "relationship",
+    "level": 2,
+    "question": "你希望身邊的人更常用什麼方式關心你？"
+  },
+  {
+    "id": 9,
+    "category": "memory",
+    "level": 3,
+    "question": "有哪一次告別，讓你後來更懂得珍惜相聚？"
+  },
+  {
+    "id": 10,
+    "category": "identity",
+    "level": 3,
+    "question": "你曾經努力成為哪種人，後來卻改變了想法？"
+  },
+  {
+    "id": 11,
+    "category": "values",
+    "level": 3,
+    "question": "當安心和冒險只能選一個時，你通常會怎麼選？"
+  },
+  {
+    "id": 12,
+    "category": "relationship",
+    "level": 3,
+    "question": "有什麼話你很少說出口，卻希望重要的人能明白？"
+  },
+  {
+    "id": 13,
+    "category": "identity",
+    "level": 4,
+    "question": "你身上哪個看似堅強的部分，其實最需要被理解？"
+  },
+  {
+    "id": 14,
+    "category": "values",
+    "level": 4,
+    "question": "你曾為了守住什麼，而願意承受別人的不認同？"
+  },
+  {
+    "id": 15,
+    "category": "relationship",
+    "level": 4,
+    "question": "我們之間有哪個時刻，曾讓你重新認識我？"
+  },
+  {
+    "id": 16,
+    "category": "future",
+    "level": 4,
+    "question": "如果不用證明自己，你會把接下來一年留給什麼？"
+  },
+  {
+    "id": 17,
+    "category": "memory",
+    "level": 5,
+    "question": "哪一段往事至今仍影響你接受愛或信任人的方式？"
+  },
+  {
+    "id": 18,
+    "category": "identity",
+    "level": 5,
+    "question": "你最害怕別人真正了解你的哪個部分？為什麼？"
+  },
+  {
+    "id": 19,
+    "category": "values",
+    "level": 5,
+    "question": "如果必須放下一個長久相信的答案，你最難放下什麼？"
+  },
+  {
+    "id": 20,
+    "category": "future",
+    "level": 5,
+    "question": "當你想像人生走到很遠以後，最希望我們沒有錯過什麼？"
+  }
+]

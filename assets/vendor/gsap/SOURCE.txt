@@ -1,0 +1,18 @@
+Package: gsap@3.12.5
+Version: 3.12.5
+Official package page: https://www.npmjs.com/package/gsap/v/3.12.5
+Official registry: https://registry.npmjs.org/
+Retrieved: 2026-07-28
+Integrity: sha512-srBfnk4n+Oe/ZnMIOXt3gT605BX9x5+rh/prT2F1SsNJsU1XuMiP0E2aptW481OnonOGACZWBqseH5Z7csHxhQ==
+Package shasum: 136c02dad4c673b441bdb1ca00104bfcb4eae7f4
+Package archive SHA-256: 134AB4F04F6D98D5FD55F89B6F07726A3B9660C483D4CA31ACC0EFEC62FD5236
+Vendored runtime path: package/dist/gsap.min.js
+Vendored runtime SHA-256: 28033E449A31EBCC396E5BE8B13B63152BF03094288FB5867034321927BCE087
+
+License notice source:
+- package/package.json, field "license"
+- package/README.md, section "License"
+
+The official gsap@3.12.5 npm archive does not contain a standalone LICENSE
+file. LICENSE.txt preserves the license notice and official license URLs
+distributed in the package metadata and README.

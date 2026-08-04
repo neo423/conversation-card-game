@@ -1,0 +1,41 @@
+{
+  "algorithm": "SHA-256",
+  "capturedAt": "2026-08-02",
+  "rebaselined": {
+    "at": "2026-08-04",
+    "reason": "UX Polish F-1/F-2: the shared Card gained one documented ratio knob (aspect-ratio: var(--card-ratio, 3 / 4)) and the Final Visual Reference card-back ornaments. Reviewer approved unprotecting exactly these two files; the other 17 entries were verified unchanged before and after.",
+    "files": {
+      "styles/card.css": {
+        "beforeF1": "36a1d84459db40a8242f1e04cafb7ace2f26bdb9cde8bb9d4ac362e0ac8aad75",
+        "afterF1F2": "e9046559f772556db14e6af49e0ec5ee4ad8aca3d309428dfc377e6a885b3f46",
+        "afterF3": "d9eee710672b84c8265344f2dbc78939fa930ddd9ee51a6517708f08576009db",
+        "f3Reason": "Card-back typography and internal spacing switched from viewport units to container units; cardView.js was not touched again."
+      },
+      "src/ui/cardView.js": {
+        "previous": "81cb666704f914808bbb857bcb9e10db84d18653d90173def9eae02d10daa230",
+        "current": "2fc1198e76df7bf0eca9f47288ef6dfb83d469de19723a17790579cb7a3c3648"
+      }
+    }
+  },
+  "files": {
+    "data/questions.json": "0b9d63b50016da7e51ec44617883fcd325f06007b52b22191d789d76e100727d",
+    "src/data/questionSchema.js": "6e4725599f69bbf9e81b9e79ee5483d8db3e6b8cf61e25a00704d68d31be5251",
+    "src/data/questionRepository.js": "51c9dd4c4741cfe3973396fe84056ad298e1cce4f1c2cff8271c5b75e8540081",
+    "src/state/shuffle.js": "2cdbbff6231d90e78ccfa516e1cd7a6c1a03f7dd38c1f958f7e15efdd47ced85",
+    "src/state/gameState.js": "2cacd3a20d5e7a113c756f833e1d9a90771c9a00fbdd37ce14ef80d06c2398a2",
+    "src/state/gameReducer.js": "52cdb0896a739d1fc7a49082692ec72a1c601f1675a4674f16e266635311307b",
+    "src/state/selectors.js": "0a89fe6903024c75c41cef6d132bb857699a8cd48638bacb9d9ec3ea8d6fcd11",
+    "src/state/gameStore.js": "c31ddca6e7f62ad8910523b16a622779069eb5fec279d8e6673950ed7c7b6b2c",
+    "src/state/localGameSession.js": "5e36148cea4630f42b921b7caa7af3d143a515a474c39ef587b4d667c0759c76",
+    "src/controllers/gameController.js": "7c1f87b5694fc8b53b50a43e02be25883eaaec0a299be4e7fd1a0f5b8aaeb897",
+    "src/ui/cardView.js": "2fc1198e76df7bf0eca9f47288ef6dfb83d469de19723a17790579cb7a3c3648",
+    "src/ui/gestures.js": "48cd0fbd134d850705d2dee2d9a08ca7ed595109dbe06e3e2a00cd7fb34a8da9",
+    "src/animations/cardAnimations.js": "6adbf144a090cc709a37a034659faffd72216fbeeabeb26c278de1383da98fff",
+    "src/animations/cardTilt.js": "2e4e330187470aa696f0b99c19c10f94b53f122f44fc6db209339d7b4f212dd9",
+    "src/animations/cardGyroFloat.js": "d5bc3c73a833d5d27b95957607e02d2d5c2e9b9c428ffaf93ca9edd13463c770",
+    "src/animations/gyroMotion.js": "036c8666fdd76a54c92beb9cac80eeae30eb6bfdd53697d2b8999d7edbaea527",
+    "src/animations/deviceOrientation.js": "0bd36760a7ae65fd224ab68112dbfb6f982f20bfd7e6904fc46790f0f2ac01a1",
+    "src/animations/cardMotionGate.js": "552f261225eaaf4de1743e32f515a21f699961f6901580723b47e2d5cb4fe3b2",
+    "styles/card.css": "d9eee710672b84c8265344f2dbc78939fa930ddd9ee51a6517708f08576009db"
+  }
+}
