@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "serve": "node tools/dev-server.mjs --port 4173"
+    "serve": "node tools/dev-server.mjs --port 4173",
+    "build:release": "npm test && node tools/build-release.mjs"
   }
 }

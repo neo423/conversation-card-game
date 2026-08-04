@@ -1,5 +1,5 @@
 # Build / deployment staging
-# The GitHub Pages artifact is assembled into dist/ from the allowlist in
+# The Cloudflare Pages artifact is assembled into dist/ from the allowlist in
 # docs/deployment-allowlist-2026-08-04.md. It is generated, never committed.
 /dist/
 

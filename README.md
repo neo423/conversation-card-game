@@ -68,7 +68,7 @@
 
 ## 技術架構
 
-**沒有框架、沒有後端、沒有建置步驟。** 原始碼就是產物，瀏覽器直接執行。
+**沒有框架、沒有後端，也不需轉譯或打包。** 瀏覽器直接執行原始碼；正式發布時只會把經驗證的生產白名單複製到 `dist/`。
 
 | 層 | 內容 |
 | --- | --- |
@@ -95,7 +95,7 @@ assets/
   icons/                原創 SVG 圖示
   vendor/gsap/          第三方動畫執行環境與其授權文件
 tests/                  自動化測試
-tools/                  本機開發伺服器
+tools/                  本機開發伺服器與 release artifact builder
 docs/                   設計與規格文件
 ```
 
@@ -161,18 +161,32 @@ node --test tests/deckDepletion.test.mjs
 
 ## 部署架構說明
 
-網站以 **GitHub Pages** 發布，來源是 **GitHub Actions 產生的 artifact**，而不是直接發布整個儲存庫。
+正式代管目標為 **Cloudflare Pages**。Cloudflare 只需執行既有的 release build，並發布產生的 `dist/`；不直接公開整個儲存庫，也不需要任何 GitHub 部署 workflow。
+
+Cloudflare Pages 設定：
+
+| 欄位 | 值 |
+| --- | --- |
+| Build command | `npm run build:release` |
+| Build output directory | `dist` |
+
+本機可用相同命令重建並驗證正式產物：
+
+```bash
+npm run build:release
+```
 
 ```
 儲存庫 (完整原始碼、測試、文件)
         │
-        │  workflow 依照生產白名單複製
+        │  npm run build:release
+        │  執行完整測試、依生產白名單複製、驗證所有引用
         ▼
-   dist/ 暫存目錄
+   dist/ 發布產物
         │
-        │  上傳為 Pages artifact
+        │  Cloudflare Pages 僅發布此目錄
         ▼
-   GitHub Pages
+   靜態網站
 ```
 
 ### 生產白名單
@@ -188,11 +202,11 @@ node --test tests/deckDepletion.test.mjs
 | `assets/icons/` | 原創圖示 |
 | `assets/vendor/gsap/` | 動畫執行環境，含其原始授權與來源記錄 |
 
-測試、開發工具、設計文件、參考素材與內部品保紀錄**一律不會**進入 artifact，並由自動化測試把關。
+測試、開發工具、設計文件、參考素材、README、套件中繼資料與內部品保紀錄**一律不會**進入 artifact，並由 builder 與自動化測試雙重把關。`dist/` 是可重建的忽略目錄，不提交版本控制。
 
 ### 子路徑相容性
 
-Pages 專案站台位於 `/<repository>/` 子路徑，不在網域根目錄。因此產品中所有路徑都是文件相對路徑（`./…`），沒有任何以 `/` 開頭的絕對路徑；`manifest.webmanifest` 的 `start_url` 與 `scope` 同樣是相對路徑。這一點由自動化測試持續驗證。
+Cloudflare Pages 會從站點根目錄提供網站。產品仍刻意使用文件相對路徑（`./…`），沒有任何以 `/` 開頭的絕對路徑；`manifest.webmanifest` 的 `start_url` 與 `scope` 同樣是相對路徑。自動化測試另外用子路徑探針驗證這些引用不會逸出部署根目錄。
 
 ### Progressive Web App
 
@@ -215,7 +229,7 @@ Pages 專案站台位於 `/<repository>/` 子路徑，不在網域根目錄。�
 | `og:site_name` | 需要最終品牌名稱 |
 | 搜尋引擎索引政策 | Release Candidate 期間為 `noindex, nofollow`；`sitemap.xml` 待索引政策確定後再決定 |
 | 品牌名稱與頁尾 | 尚未定案；為維持首頁一屏構圖，目前不加頁尾 |
-| GitHub Actions workflow 與正式部署 | 架構已定義如上，尚未建立 |
+| Cloudflare Pages 正式部署 | release artifact build 已備妥；尚未連接 remote 或 Cloudflare，也尚未部署 |
 | 跨瀏覽器與實機認證 | 尚未於實體裝置與多家瀏覽器完成驗證 |
 
 ---

@@ -6,41 +6,29 @@ import test from "node:test";
 /*
  * The production deployment allowlist.
  *
- * GitHub Pages will be published from a GitHub Actions artifact built from a
- * staging directory, not from the repository root. Only the entries below may
- * enter that artifact; everything else in the repository (tests, docs,
- * references, internal QA, tooling) must stay out.
+ * The site is published by Cloudflare Pages, which runs `npm run build:release`
+ * and serves dist/ only. tools/build-release.mjs owns the allowlist and
+ * assembles that directory; these tests import the same definition so the
+ * contract and the builder cannot drift apart.
  *
  * Directory entries are recursive.
  */
-const ARTIFACT_ALLOWLIST = Object.freeze({
-  files: Object.freeze([
-    "index.html",
-    "manifest.webmanifest",
-    "LICENSE.md",
-    "NOTICE.md",
-  ]),
-  directories: Object.freeze([
-    "assets/icons",
-    "assets/vendor/gsap",
-    "data",
-    "src",
-    "styles",
-  ]),
-});
+import {
+  ARTIFACT_ALLOWLIST,
+  ARTIFACT_DENYLIST,
+  isAllowlisted,
+} from "../tools/build-release.mjs";
 
-/* Never deployable, for any reason. */
-const ARTIFACT_DENYLIST = Object.freeze([
-  "tests",
-  "docs",
-  "tools",
-  "package.json",
-  ".gitignore",
-  ".github",
-]);
-
-/* A GitHub Pages project site lives on a sub-path, never at the origin root. */
-const PAGES_BASE = "https://example.github.io/conversation-card-game/";
+/*
+ * A sub-path base, used as a robustness probe rather than a deployment target.
+ *
+ * Cloudflare Pages serves this project at the root of its own hostname, so a
+ * sub-path is not the shipping shape. Resolving every production reference
+ * against one anyway proves the app carries no root-absolute paths and makes
+ * no origin-root assumptions, which is the property that actually matters and
+ * is the strictest way to test for it.
+ */
+const SUBPATH_PROBE_BASE = "https://example.invalid/conversation-card-game/";
 
 /* Outstanding release work lives here, never in shipped markup. */
 const RELEASE_DOC = "docs/release-gap-analysis-2026-08-04.md";
@@ -62,18 +50,6 @@ async function exists(relativePath) {
   }
 }
 
-function isAllowlisted(relativePath) {
-  const normalised = relativePath.replaceAll("\\", "/").replace(/^\.\//, "");
-
-  if (ARTIFACT_ALLOWLIST.files.includes(normalised)) {
-    return true;
-  }
-
-  return ARTIFACT_ALLOWLIST.directories.some(
-    (directory) => normalised === directory
-      || normalised.startsWith(`${directory}/`),
-  );
-}
 
 /* Every href/src the production document loads. */
 function collectDocumentReferences(html) {
@@ -226,11 +202,11 @@ test("the runtime data request stays inside the artifact", async () => {
   assert.match(main, /\.\/data\/questions\.json/);
 });
 
-test("every production reference is safe on a GitHub Pages sub-path", async () => {
+test("no production reference assumes it is served from an origin root", async () => {
   const html = await readProjectFile("index.html");
   const references = collectDocumentReferences(html);
   const { modules } = await collectModuleGraph("src/main.js");
-  const base = new URL(PAGES_BASE);
+  const base = new URL(SUBPATH_PROBE_BASE);
   const candidates = [
     ...references,
     "./data/questions.json",
@@ -518,9 +494,9 @@ test("the manifest uses the work title, never an undecided brand", async () => {
   assert.doesNotMatch(JSON.stringify(manifest), INVENTED_BRAND);
 });
 
-test("the manifest survives a GitHub Pages sub-path", async () => {
+test("the manifest resolves correctly even below an origin root", async () => {
   const manifest = await readManifest();
-  const manifestUrl = new URL("manifest.webmanifest", PAGES_BASE);
+  const manifestUrl = new URL("manifest.webmanifest", SUBPATH_PROBE_BASE);
 
   for (const key of ["start_url", "scope"]) {
     assert.ok(
@@ -530,7 +506,7 @@ test("the manifest survives a GitHub Pages sub-path", async () => {
 
     const resolved = new URL(manifest[key], manifestUrl);
 
-    assert.equal(resolved.href, PAGES_BASE, `${key} must resolve to the site root`);
+    assert.equal(resolved.href, SUBPATH_PROBE_BASE, `${key} must resolve to the site root`);
   }
 });
 
