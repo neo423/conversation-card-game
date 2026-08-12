@@ -1,6 +1,6 @@
 # License
 
-**Copyright © 2026 Gary. All rights reserved.**
+**© 2026 G423 Studio. All rights reserved.**
 
 This is a proprietary licence. It is not an open-source licence and it grants
 no redistribution rights.

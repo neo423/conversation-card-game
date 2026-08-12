@@ -1640,7 +1640,7 @@ to be added to the allowlist explicitly.
 
 | File | Action |
 |---|---|
-| `LICENSE.md` | **new** — first-party All Rights Reserved, © 2026 Gary |
+| `LICENSE.md` | **new** — first-party All Rights Reserved, © 2026 G423 Studio |
 | `NOTICE.md` | **new** — third-party components, GSAP attribution and ownership disclaimer |
 | `manifest.webmanifest` | **new** — work-title manifest, no icons, no service worker |
 | `README.md` | **new** — public project documentation |
@@ -1731,7 +1731,7 @@ deliberately not added.
 
 ### Batch 2 remaining gaps
 
-- Brand name still undecided, so `og:site_name` and any footer stay out.
+- G423 Studio is the production/copyright brand, not the product name; `og:site_name` and a visible footer remain intentionally absent.
 - `canonical`, `og:url`, `og:image` and `sitemap.xml` still need the real
   deployment URL; no placeholder URL was written anywhere.
 - App icon artwork not produced; manifest `icons` and `apple-touch-icon`

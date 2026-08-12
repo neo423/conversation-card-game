@@ -461,7 +461,7 @@ R-9 OG／canonical 補完與分享圖
 
 | 項目 | 決定 |
 |---|---|
-| 著作權人 | Gary（品牌名稱仍未定案，任何文件都不得填入品牌名） |
+| 著作權人 | G423 Studio |
 | 第一方授權 | All Rights Reserved，倉庫仍可公開展示 |
 | 網站／App 名稱 | 我們還沒聊過（英文副標 Stories We Never Asked 放在 description，不放在 `name`） |
 | GSAP | 保留 `LICENSE.txt` 與 `SOURCE.txt`，`NOTICE.md` 明列為第三方，本輪不升級或替換 |

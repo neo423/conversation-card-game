@@ -1,6 +1,7 @@
 {
   "name": "conversation-card-game",
   "version": "0.1.0",
+  "author": "G423 Studio",
   "private": true,
   "type": "module",
   "scripts": {

@@ -285,7 +285,7 @@ test("theme-color matches the rendered page background token", async () => {
   );
 });
 
-test("the document carries neutral, brand-free release metadata", async () => {
+test("the document carries release and G423 Studio authorship metadata", async () => {
   const html = await readProjectFile("index.html");
 
   assert.match(html, /<html\s+lang="zh-Hant">/);
@@ -295,6 +295,16 @@ test("the document carries neutral, brand-free release metadata", async () => {
     /<meta\s+name="viewport"\s+content="width=device-width, initial-scale=1"/,
   );
   assert.match(html, /<meta\s+name="color-scheme"\s+content="light"/);
+  assert.match(
+    html,
+    /<meta\s+name="author"\s+content="G423 Studio"/,
+    "the production document must identify its studio",
+  );
+  assert.match(
+    html,
+    /<meta\s+name="copyright"\s+content="© 2026 G423 Studio\. All rights reserved\."/,
+    "the production document must carry the approved copyright notice",
+  );
 
   const description = html.match(
     /<meta\s+name="description"\s+content="([^"]+)"/,
@@ -360,14 +370,12 @@ test("no fake canonical, og:url or og:image ships before the URL is known", asyn
   }
 });
 
-test("brand-dependent release metadata is deliberately absent", async () => {
+test("social metadata does not replace the product name with the studio name", async () => {
   const markup = stripComments(await readProjectFile("index.html"));
 
-  // This needs the final brand name, which is not decided yet.
+  // The studio owns the work but is not the app's product name.
   assert.doesNotMatch(markup, /property="og:site_name"/);
-
-  // No invented brand may leak into the document.
-  assert.doesNotMatch(markup, /Studio|Inc\.|LLC|Ltd\.|®|™/);
+  assert.match(markup, /<title>我們還沒聊過 \| Stories We Never Asked<\/title>/);
 });
 
 test("the release candidate ships noindex, nofollow", async () => {
@@ -393,20 +401,14 @@ test("the release candidate ships noindex, nofollow", async () => {
  * R-2  Licensing
  * ------------------------------------------------------------------ */
 
-/* The undecided brand name must never be invented in a legal document. */
-const INVENTED_BRAND = /Gary\s+Studio|Studio|Inc\.|LLC|Ltd\.|GmbH|®|™/;
-
-const COPYRIGHT_HOLDER = "Gary";
+const COPYRIGHT_HOLDER = "G423 Studio";
+const COPYRIGHT_NOTICE = "© 2026 G423 Studio. All rights reserved.";
+const LEGACY_COPYRIGHT_HOLDER = /Copyright © 2026 Gary|\bGary, the copyright holder\b/;
 
 test("LICENSE.md reserves first-party rights and nothing else", async () => {
   const license = await readProjectFile("LICENSE.md");
 
-  assert.match(license, /All rights reserved/i);
-  assert.match(
-    license,
-    new RegExp(`(?:©|Copyright)[^\\n]*${COPYRIGHT_HOLDER}`),
-    "the copyright holder must be named",
-  );
+  assert.ok(license.includes(COPYRIGHT_NOTICE));
 
   // The licence must state what it covers and, critically, what it does not.
   assert.match(license, /first-party/i);
@@ -428,7 +430,7 @@ test("LICENSE.md reserves first-party rights and nothing else", async () => {
     "the project is All Rights Reserved, not open source",
   );
 
-  assert.doesNotMatch(license, INVENTED_BRAND);
+  assert.doesNotMatch(license, LEGACY_COPYRIGHT_HOLDER);
 });
 
 test("NOTICE.md attributes GSAP without claiming it", async () => {
@@ -452,7 +454,7 @@ test("NOTICE.md attributes GSAP without claiming it", async () => {
     "NOTICE.md must disclaim ownership of the third-party runtime",
   );
 
-  assert.doesNotMatch(notice, INVENTED_BRAND);
+  assert.doesNotMatch(notice, LEGACY_COPYRIGHT_HOLDER);
 });
 
 test("the vendored GSAP licence and provenance survive verbatim", async () => {
@@ -465,7 +467,7 @@ test("the vendored GSAP licence and provenance survive verbatim", async () => {
   assert.match(source, /3\.12\.5/);
 
   // Neither upstream file may be rewritten to name this project's holder.
-  assert.doesNotMatch(license, new RegExp(`\\b${COPYRIGHT_HOLDER}\\b`));
+  assert.doesNotMatch(license, /G423 Studio/);
 });
 
 /* ------------------------------------------------------------------ *
@@ -479,7 +481,7 @@ async function readManifest() {
   return JSON.parse(await readProjectFile("manifest.webmanifest"));
 }
 
-test("the manifest uses the work title, never an undecided brand", async () => {
+test("the manifest keeps the work title separate from the studio name", async () => {
   const manifest = await readManifest();
 
   assert.equal(manifest.name, WORK_TITLE);
@@ -491,7 +493,7 @@ test("the manifest uses the work title, never an undecided brand", async () => {
     "the English subtitle belongs in the description, not the name",
   );
 
-  assert.doesNotMatch(JSON.stringify(manifest), INVENTED_BRAND);
+  assert.doesNotMatch(JSON.stringify(manifest), /G423 Studio/);
 });
 
 test("the manifest resolves correctly even below an origin root", async () => {
@@ -614,8 +616,15 @@ test("the README covers every public section without leaking internals", async (
   // Licence and third-party notice must be discoverable from the README.
   assert.match(readme, /LICENSE\.md/);
   assert.match(readme, /NOTICE\.md/);
+  assert.ok(readme.includes(COPYRIGHT_NOTICE));
+  assert.doesNotMatch(readme, LEGACY_COPYRIGHT_HOLDER);
+});
 
-  assert.doesNotMatch(readme, INVENTED_BRAND);
+test("package metadata names G423 Studio without renaming the app", async () => {
+  const packageManifest = JSON.parse(await readProjectFile("package.json"));
+
+  assert.equal(packageManifest.name, "conversation-card-game");
+  assert.equal(packageManifest.author, COPYRIGHT_HOLDER);
 });
 
 test("the README leaks no local paths or internal QA material", async () => {

@@ -236,7 +236,7 @@ Cloudflare Pages 會從站點根目錄提供網站。產品仍刻意使用文件
 
 ## 授權與第三方聲明
 
-**Copyright © 2026 Gary. All rights reserved.**
+**© 2026 G423 Studio. All rights reserved.**
 
 本專案的第一方內容採 **All Rights Reserved**。儲存庫公開可見是為了讓人閱讀與評估這份作品，但這**不代表**授予任何重製、修改、再散布或商業使用的權利。未經書面同意，請勿複製、改作、轉載或商業使用。
 
