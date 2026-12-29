@@ -11,6 +11,7 @@ import {
   canDraw,
   canEnterTable,
   canRestart,
+  canReturnHome,
   canReveal,
   canShuffle,
   getRemainingCount,
@@ -344,6 +345,37 @@ test("returns the original object for out-of-order and unknown actions", () => {
   }
 });
 
+test("RETURN_HOME leaves every settled table and is refused mid-animation", () => {
+  for (const status of ALL_STATUSES) {
+    const state = createStateForStatus(status);
+    const next = gameReducer(state, { type: "RETURN_HOME" });
+
+    const settled = [
+      "deckReady",
+      "readyToDraw",
+      "cardBack",
+      "cardFront",
+      "complete",
+    ].includes(status);
+
+    assert.equal(canReturnHome(state), settled, status);
+
+    if (!settled) {
+      assert.equal(next, state, status);
+      continue;
+    }
+
+    assert.deepEqual(next, {
+      ...state,
+      status: "home",
+      remainingIds: [],
+      drawnIds: [],
+      currentCardId: null,
+    });
+    assert.doesNotThrow(() => assertGameState(next));
+  }
+});
+
 test("SESSION_FAILED enters error only for a non-empty message", () => {
   const state = createState({
     status: "cardBack",
@@ -496,4 +528,63 @@ test("the reducer is deterministic for the same state and action", () => {
     gameReducer(firstState, action),
     gameReducer(secondState, action),
   );
+});
+
+test("ROUND_RESUMED reopens a saved deck only while the table is entering", () => {
+  const action = { type: "ROUND_RESUMED", order: [1, 2], drawnIds: [3] };
+  const entering = {
+    status: "deckEntering",
+    remainingIds: [],
+    drawnIds: [],
+    currentCardId: null,
+    cycle: 0,
+    errorMessage: null,
+  };
+  const resumed = gameReducer(entering, action);
+
+  assert.equal(resumed.status, "readyToDraw");
+  assert.deepEqual(resumed.remainingIds, [1, 2]);
+  assert.deepEqual(resumed.drawnIds, [3]);
+
+  for (const rejected of [
+    [{ ...entering, status: "home" }, action],
+    [entering, { ...action, order: [] }],
+    [entering, { ...action, drawnIds: ["3"] }],
+    [entering, { ...action, drawnIds: undefined }],
+  ]) {
+    assert.equal(gameReducer(...rejected), rejected[0]);
+  }
+});
+
+test("REMAINING_REORDERED accepts only a permutation of the cards left", () => {
+  const state = {
+    status: "cardBack",
+    remainingIds: [1, 2, 3],
+    drawnIds: [],
+    currentCardId: 4,
+    cycle: 0,
+    errorMessage: null,
+  };
+  const reorder = (order, from = state) =>
+    gameReducer(from, { type: "REMAINING_REORDERED", order });
+
+  assert.deepEqual(reorder([3, 1, 2]).remainingIds, [3, 1, 2]);
+  for (const order of [[1, 2], [1, 2, 4], [1, 2, 2], undefined]) {
+    assert.equal(reorder(order), state);
+  }
+  const moving = { ...state, status: "discarding" };
+  assert.equal(reorder([3, 1, 2], moving), moving);
+});
+
+test("SKIP_COMPLETED needs a card to swap with", () => {
+  const lastCard = {
+    status: "discarding",
+    remainingIds: [],
+    drawnIds: [1, 2],
+    currentCardId: 3,
+    cycle: 0,
+    errorMessage: null,
+  };
+
+  assert.equal(gameReducer(lastCard, { type: "SKIP_COMPLETED" }), lastCard);
 });

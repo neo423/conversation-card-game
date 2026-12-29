@@ -38,7 +38,24 @@ export function canDiscard(state) {
   return state.status === "cardFront" && state.currentCardId !== null;
 }
 
+/** The last card has nothing to swap with, so it cannot be put back. */
+export function canSkip(state) {
+  return canDiscard(state) && state.remainingIds.length > 0;
+}
+
+/** True when a restart would throw away cards the players already opened. */
+export function hasRoundProgress(state) {
+  return (
+    state.status !== "complete"
+    && (state.drawnIds.length > 0 || state.status === "cardFront")
+  );
+}
+
 export function canRestart(state) {
+  return RESTARTABLE_STATUSES.has(state.status);
+}
+
+export function canReturnHome(state) {
   return RESTARTABLE_STATUSES.has(state.status);
 }
 

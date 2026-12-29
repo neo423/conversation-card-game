@@ -25,7 +25,8 @@
   }
 
   /* Deck depletion snaps straight to the correct layer count. */
-  .table-deck__proxy {
+  .table-deck__proxy,
+  .game-table__deck-button {
     transition: none !important;
   }
 

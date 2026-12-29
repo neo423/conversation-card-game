@@ -16,13 +16,25 @@ export const CATEGORY_LABELS = Object.freeze({
   future: "未來",
 });
 
+/** The decks offered on Home. The first one is the default. */
+export const DECKS = Object.freeze([
+  Object.freeze({ id: "family", label: "家人" }),
+  Object.freeze({ id: "partner", label: "伴侶" }),
+  Object.freeze({ id: "friends", label: "朋友" }),
+]);
+
+const LEVELS = Object.freeze([1, 2, 3, 4, 5]);
+
+/** A round deals this many questions of every level, whatever the deck. */
+export const ROUND_QUESTIONS_PER_LEVEL = 4;
+export const ROUND_SIZE = LEVELS.length * ROUND_QUESTIONS_PER_LEVEL;
+
 const CATEGORY_SET = new Set(CATEGORIES);
-const QUESTION_COUNT = 20;
-const QUESTIONS_PER_LEVEL = 4;
+const DECK_IDS = new Set(DECKS.map(({ id }) => id));
 const MIN_QUESTION_LENGTH = 12;
 const MAX_QUESTION_LENGTH = 60;
 
-function validateQuestion(input, index, seenIds, levelCounts) {
+function validateQuestion(input, index, seenIds) {
   if (
     typeof input !== "object"
     || input === null
@@ -31,7 +43,7 @@ function validateQuestion(input, index, seenIds, levelCounts) {
     throw new TypeError(`question[${index}] must be an object.`);
   }
 
-  const { id, category, level, question } = input;
+  const { id, decks, category, level, question } = input;
 
   if (!Number.isInteger(id) || id <= 0) {
     throw new TypeError(
@@ -41,6 +53,17 @@ function validateQuestion(input, index, seenIds, levelCounts) {
 
   if (seenIds.has(id)) {
     throw new TypeError(`question[${index}].id must be unique.`);
+  }
+
+  if (
+    !Array.isArray(decks)
+    || decks.length === 0
+    || new Set(decks).size !== decks.length
+    || !decks.every((deck) => DECK_IDS.has(deck))
+  ) {
+    throw new TypeError(
+      `question[${index}].decks must list supported decks once each.`,
+    );
   }
 
   if (typeof category !== "string" || !CATEGORY_SET.has(category)) {
@@ -80,10 +103,10 @@ function validateQuestion(input, index, seenIds, levelCounts) {
   }
 
   seenIds.add(id);
-  levelCounts.set(level, levelCounts.get(level) + 1);
 
   return Object.freeze({
     id,
+    decks: Object.freeze([...decks]),
     category,
     level,
     question: normalizedQuestion,
@@ -95,27 +118,22 @@ export function validateQuestions(input) {
     throw new TypeError("questions must be an array.");
   }
 
-  if (input.length !== QUESTION_COUNT) {
-    throw new TypeError("questions must contain exactly 20 items.");
-  }
-
   const seenIds = new Set();
-  const levelCounts = new Map([
-    [1, 0],
-    [2, 0],
-    [3, 0],
-    [4, 0],
-    [5, 0],
-  ]);
   const questions = input.map((question, index) =>
-    validateQuestion(question, index, seenIds, levelCounts),
+    validateQuestion(question, index, seenIds),
   );
 
-  for (const [level, count] of levelCounts) {
-    if (count !== QUESTIONS_PER_LEVEL) {
-      throw new TypeError(
-        `questions level ${level} must contain exactly 4 items.`,
-      );
+  // Every deck must be able to deal a full round on its own.
+  for (const { id: deck } of DECKS) {
+    for (const level of LEVELS) {
+      const count = questions.filter((question) =>
+        question.level === level && question.decks.includes(deck)).length;
+
+      if (count < ROUND_QUESTIONS_PER_LEVEL) {
+        throw new TypeError(
+          `questions for deck ${deck} need at least ${ROUND_QUESTIONS_PER_LEVEL} items at level ${level}.`,
+        );
+      }
     }
   }
 

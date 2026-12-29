@@ -19,11 +19,14 @@
    */
   aspect-ratio: var(--card-ratio, 3 / 4);
   /*
-   * The Card is its own size container so the back scales with the Card
-   * instead of the viewport. Containment sits above the 3D chain, which
-   * keeps the flip, tilt and float layers untouched.
+   * The Card is its own size container so both faces scale with the Card
+   * instead of the viewport, and so they can recompose when the Card itself
+   * is wider than it is tall. The height always comes from aspect-ratio and
+   * every child is absolutely positioned, so full size containment changes
+   * no geometry. Containment sits above the 3D chain, which keeps the flip,
+   * tilt and float layers untouched.
    */
-  container-type: inline-size;
+  container-type: size;
   border-radius: var(--card-radius);
   perspective: 1100px;
   perspective-origin: 50% 44%;
@@ -401,34 +404,20 @@
 .card-question-face__metadata {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.card-question-face__number {
-  display: inline-grid;
-  min-width: 2.1rem;
-  min-height: 1.5rem;
-  padding: 0.18rem 0.48rem;
-  border: 1px solid rgb(6 21 34 / 30%);
-  border-radius: 999px;
-  background: var(--color-navy-900);
-  color: var(--color-ivory-100);
-  font-family: var(--font-sans);
-  font-size: clamp(0.6rem, 2.4vw, 0.7rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.12em;
-  line-height: 1;
-  place-items: center;
 }
 
 .card-question-face__category {
   overflow: hidden;
   color: rgb(16 40 62 / 68%);
   font-family: var(--font-sans);
-  font-size: clamp(0.58rem, 2.2vw, 0.68rem);
+  /*
+   * Supporting text holds a 12px floor: the card is read at arm's length and
+   * often by several people at once.
+   */
+  font-size: clamp(0.75rem, 5cqw, 0.9rem);
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.16em;
   line-height: var(--line-height-tight);
@@ -443,7 +432,8 @@
   overflow-wrap: anywhere;
   color: var(--color-navy-900);
   font-family: var(--font-serif);
-  font-size: clamp(1.125rem, 5.2vw, 1.42rem);
+  /* 8.6cqw gives a 22.8px question on the 265px phone Card. */
+  font-size: clamp(1.125rem, 8.6cqw, 1.5rem);
   font-weight: var(--font-weight-medium);
   line-height: 1.6;
   place-items: center;
@@ -474,7 +464,7 @@
 .card-question-face__level {
   color: rgb(16 40 62 / 62%);
   font-family: var(--font-sans);
-  font-size: clamp(0.55rem, 2vw, 0.65rem);
+  font-size: clamp(0.75rem, 4.6cqw, 0.85rem);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.14em;
   line-height: 1;
@@ -512,7 +502,7 @@
   margin: 0;
   color: rgb(16 40 62 / 64%);
   font-family: var(--font-sans);
-  font-size: clamp(0.58rem, 2vw, 0.68rem);
+  font-size: clamp(0.75rem, 4.6cqw, 0.85rem);
   line-height: var(--line-height-normal);
   text-align: center;
 }
@@ -577,6 +567,61 @@
   inset-inline-end: calc(var(--card-thickness) / -2);
 }
 
+/*
+ * Landscape Card, used only where the viewport is too short for a readable
+ * 3:4 Card. The question keeps the room; the decorative guide line and brand
+ * mark stand down, and the difficulty collapses onto one row.
+ */
+@container (orientation: landscape) {
+  .card-back__content {
+    gap: clamp(0.2rem, 1.2cqw, 0.4rem);
+  }
+
+  .card-back__brand-mark {
+    width: 15%;
+  }
+
+  .card-back__ring {
+    inset-block-start: 36.5%;
+    height: 27%;
+  }
+
+  .card-back__brand {
+    font-size: clamp(0.75rem, 5cqw, 1.35rem);
+  }
+
+  .card-back__corner {
+    width: 5.5%;
+  }
+
+  .card-question-face {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    padding: 5% 10%;
+  }
+
+  .card-question-face__question {
+    font-size: clamp(1rem, 5.1cqw, 1.35rem);
+  }
+
+  /* The landscape Card is wide, so width-based support text needs a cap. */
+  .card-question-face__category,
+  .card-question-face__level {
+    font-size: 0.75rem;
+  }
+
+  .card-question-face__difficulty {
+    grid-auto-flow: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+
+  .card-question-face__guide,
+  .card-question-face__brand-mark {
+    display: none;
+  }
+}
+
 @media (min-width: 480px) {
   .card-root {
     --card-thickness: 4px;
@@ -591,10 +636,5 @@
   .card-question-face {
     gap: clamp(0.22rem, 0.8dvh, 0.4rem);
     padding-block: 7% 6.5%;
-  }
-
-  .card-question-face__number {
-    min-width: 1.9rem;
-    min-height: 1.35rem;
   }
 }

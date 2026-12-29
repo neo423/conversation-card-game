@@ -281,7 +281,50 @@ export function createCardGyroFloat({
     return Number.isFinite(value) ? value : 0;
   };
 
+  /*
+   * gsap.set reads the computed style back for every custom property and for
+   * will-change, which forces a style recalculation on each frame. The shadow
+   * values therefore go straight to the inline style, and only when they
+   * changed; will-change is armed once per motion run instead of per frame.
+   */
+  let layersArmed = false;
+  let writtenShadow = null;
+
+  const armLayers = () => {
+    if (layersArmed) {
+      return;
+    }
+
+    layersArmed = true;
+    gsap.set(elements.floatLayer, { willChange: "transform" });
+
+    if (mode === "gyro-idle") {
+      gsap.set(elements.contactShadow, {
+        translate: SHADOW_TRANSLATE,
+        willChange: "transform",
+      });
+    }
+  };
+
+  const disarmLayers = () => {
+    layersArmed = false;
+    writtenShadow = null;
+  };
+
+  const writeShadow = (x, y) => {
+    const nextShadow = `${x} ${y}`;
+
+    if (nextShadow === writtenShadow) {
+      return;
+    }
+
+    writtenShadow = nextShadow;
+    elements.contactShadow.style.setProperty("--card-shadow-parallax-x", x);
+    elements.contactShadow.style.setProperty("--card-shadow-parallax-y", y);
+  };
+
   const writeNeutral = () => {
+    disarmLayers();
     gsap.set(elements.floatLayer, {
       y: 0,
       z: 0,
@@ -308,10 +351,14 @@ export function createCardGyroFloat({
       || visibilityPaused
       || mode === "stable"
       || suspensionReasons.size > 0
+      // The Card is off the table during entrance and shuffle; moving it
+      // there would only take frame time away from the deck.
+      || elements.root.hidden === true
     ) {
       return;
     }
 
+    armLayers();
     const now = finiteOrZero(scheduler.now());
     const deltaMs = Math.max(0, now - previousTickAt);
     const elapsedMs = Math.max(0, now - startedAt);
@@ -345,23 +392,15 @@ export function createCardGyroFloat({
       y: idle.translateY * motionInfluence,
       z: idle.translateZ * motionInfluence,
       rotationZ: combinedRotateZ,
-      willChange: "transform",
     });
 
     if (mode === "gyro-idle") {
       gsap.set(elements.tiltLayer, {
         rotationX: rotateX,
         rotationY: rotateY,
-        willChange: "transform",
       });
+      writeShadow(formatPx(shadowX), formatPx(shadowY));
     }
-
-    gsap.set(elements.contactShadow, {
-      "--card-shadow-parallax-x": formatPx(shadowX),
-      "--card-shadow-parallax-y": formatPx(shadowY),
-      translate: SHADOW_TRANSLATE,
-      willChange: "transform",
-    });
   };
 
   const startScheduler = (resetClock = true) => {
@@ -500,6 +539,7 @@ export function createCardGyroFloat({
     );
     setPointerEnabled(false);
     influence.value = 0;
+    disarmLayers();
 
     if (!(duration > 0) || destroyed || !active) {
       writeNeutral();

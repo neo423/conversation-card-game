@@ -159,7 +159,14 @@ function createHarness({
   };
   const elements = {
     root: {},
-    contactShadow: {},
+    // Parallax goes through the inline style; mirror it into the same record.
+    contactShadow: {
+      style: {
+        setProperty(name, value) {
+          fakeGsap.gsap.set(elements.contactShadow, { [name]: value });
+        },
+      },
+    },
     liftLayer: {},
     floatLayer: {},
     tiltLayer: {},
@@ -517,21 +524,16 @@ test("each active frame uses set only with no tween, timeline, or layout query",
 });
 
 test("Homepage Hero stays motion-free while bootstrap owns one active-card runtime", async () => {
-  const [homeHeroSource, mainSource] = await Promise.all([
-    readFile(
-      new URL("../src/ui/homeHero.js", import.meta.url),
-      "utf8",
-    ),
-    readFile(new URL("../src/main.js", import.meta.url), "utf8"),
-  ]);
+  const mainSource = await readFile(
+    new URL("../src/main.js", import.meta.url),
+    "utf8",
+  );
 
-  assert.equal(homeHeroSource.includes("cardGyroFloat"), false);
   assert.equal(
     mainSource.match(/createCardGyroFloat\s*\(/g)?.length,
     1,
   );
   assert.match(mainSource, /element:\s*cardElements\.root/);
-  assert.doesNotMatch(homeHeroSource, /scheduler|DeviceOrientation|cardTilt/i);
 });
 
 test("manual fixture exposes query-driven development-only motion phases", async () => {
@@ -1076,4 +1078,35 @@ test("legacy development source without recalibrate stays fixture-compatible", (
   assert.doesNotThrow(() => {
     harness.runtime.recalibrate("manual");
   });
+});
+
+test("a running float never writes will-change or an unchanged shadow again", () => {
+  const harness = createHarness();
+
+  harness.runtime.enable(ACCESS.denied);
+  harness.fakeScheduler.advanceBy(100);
+  const armed = harness.fakeGsap.setCalls.length;
+  harness.fakeScheduler.advanceBy(2_000);
+  const running = harness.fakeGsap.setCalls.slice(armed);
+
+  assert.ok(running.length > 0);
+  for (const { targets, vars } of running) {
+    // Both would make GSAP read the computed style back on every frame.
+    assert.equal(Object.hasOwn(vars, "willChange"), false);
+    assert.equal(targets.includes(harness.elements.contactShadow), false);
+  }
+});
+
+test("the float rests while the Card is off the table", () => {
+  const harness = createHarness();
+
+  harness.elements.root.hidden = true;
+  harness.runtime.enable(ACCESS.denied);
+  const before = harness.fakeGsap.setCalls.length;
+  harness.fakeScheduler.advanceBy(1_000);
+  assert.equal(harness.fakeGsap.setCalls.length, before);
+
+  harness.elements.root.hidden = false;
+  harness.fakeScheduler.advanceBy(100);
+  assert.ok(harness.fakeGsap.setCalls.length > before);
 });

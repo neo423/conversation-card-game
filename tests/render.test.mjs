@@ -73,11 +73,18 @@ function createUiFixture() {
     secondaryMenuTrigger: documentRef.createElement("button"),
     secondaryMenu: createElement(),
     reshuffleMenuItem: documentRef.createElement("button"),
+    startLabel: createElement(),
+    deckOptions: ["family", "partner", "friends"].map((value) =>
+      Object.assign(documentRef.createElement("input"), { value })),
+    startNewButton: documentRef.createElement("button"),
+    skipButton: documentRef.createElement("button"),
     reloadButton: documentRef.createElement("button"),
     liveRegion: createElement(),
     completePanel: createElement(),
     completeText: createElement(),
     completeHint: createElement(),
+    playAgainButton: documentRef.createElement("button"),
+    returnHomeButton: documentRef.createElement("button"),
     errorPanel: createElement(),
     errorText: createElement(),
   };
@@ -98,6 +105,12 @@ function createMainDocument() {
     ['[data-screen="home"]', createElement()],
     ['[data-screen="table"]', createElement()],
     ['[data-action="start"]', documentRef.createElement("button")],
+    ["[data-start-label]", createElement()],
+    ['[data-action="start-new"]', documentRef.createElement("button")],
+    ['[data-action="menu-order"]', documentRef.createElement("button")],
+    ['[data-action="menu-change-deck"]', documentRef.createElement("button")],
+    ["[data-deck-picker]", createElement()],
+    ['[data-action="skip"]', documentRef.createElement("button")],
     ['[data-action="deck"]', documentRef.createElement("button")],
     ["[data-deck-mount]", createElement()],
     ["[data-active-card-mount]", createElement()],
@@ -115,6 +128,8 @@ function createMainDocument() {
     ["[data-complete-panel]", createElement()],
     ["[data-complete-text]", createElement()],
     ["[data-complete-hint]", createElement()],
+    ['[data-action="play-again"]', documentRef.createElement("button")],
+    ['[data-action="return-home"]', documentRef.createElement("button")],
     ["[data-error-panel]", createElement()],
     ["[data-error-text]", createElement()],
   ]);
@@ -158,8 +173,8 @@ test("derives one literal UI contract for every GameStatus", () => {
       "shuffling",
       createState("shuffling"),
       "table",
-      "正在洗牌…",
-      true,
+      "正在洗牌…點一下可略過",
+      false,
       true,
     ],
     [
@@ -276,7 +291,7 @@ test("derives one literal UI contract for every GameStatus", () => {
   }
 });
 
-test("derives completed progress from drawn ids instead of remaining cards", () => {
+test("progress names the card on the table instead of the finished count", () => {
   const viewModel = deriveViewModel(
     createState("cardBack", {
       remainingIds: [2],
@@ -286,8 +301,79 @@ test("derives completed progress from drawn ids instead of remaining cards", () 
     createRepository(),
   );
 
-  assert.equal(viewModel.progressText, "3 / 20");
-  assert.equal(viewModel.progressLabel, "已完成 3 題，共 20 題");
+  assert.equal(viewModel.progressText, "第 4 / 20 張");
+  assert.equal(viewModel.progressLabel, "第 4 張，共 20 張");
+
+  const textFor = (state) => deriveViewModel(state, createRepository()).progressText;
+
+  assert.equal(textFor(createState("deckReady")), "家人 · 共 20 張");
+  assert.equal(
+    textFor(createState("cardBack", { remainingIds: [2], currentCardId: 1 })),
+    "第 1 / 20 張",
+    "the first question must not read as zero",
+  );
+  assert.equal(textFor(createState("complete")), "20 張全部聊完");
+});
+
+test("a saved round turns Start into Continue and offers a fresh one", () => {
+  const { elements, cardElements } = createUiFixture();
+  let saved = { order: [1, 2], drawnIds: [3, 4, 5] };
+  const renderer = createRenderer({
+    elements,
+    cardElements,
+    repository: createRepository(),
+    renderCard,
+    announcer: createAnnouncer(elements.liveRegion),
+    loadSavedRound: () => saved,
+  });
+
+  renderer.render(createState("home"));
+  assert.equal(elements.startLabel.textContent, "繼續第 4 張");
+  assert.equal(elements.startNewButton.hidden, false);
+
+  saved = null;
+  renderer.render(createState("home"));
+  assert.equal(elements.startLabel.textContent, "開始對話");
+  assert.equal(elements.startNewButton.hidden, true);
+});
+
+test("Home checks the chosen deck and the table names it before the deal", () => {
+  const { elements, cardElements } = createUiFixture();
+  let deck = { id: "partner", label: "伴侶" };
+  const renderer = createRenderer({
+    elements,
+    cardElements,
+    repository: createRepository(),
+    renderCard,
+    announcer: createAnnouncer(elements.liveRegion),
+    getDeck: () => deck,
+  });
+  const checked = () => elements.deckOptions.map((option) => option.checked);
+
+  renderer.render(createState("home"));
+  assert.deepEqual(checked(), [false, true, false]);
+
+  deck = { id: "friends", label: "朋友" };
+  renderer.render(createState("home"));
+  assert.deepEqual(checked(), [false, false, true]);
+
+  renderer.render(createState("deckReady"));
+  assert.equal(elements.progressText.textContent, "朋友 · 共 20 張");
+  assert.equal(
+    elements.progressText.getAttribute("aria-label"),
+    "朋友牌組，這一輪共 20 張",
+  );
+});
+
+test("skip is offered only on an open question that can be swapped", () => {
+  const visible = (status, overrides) =>
+    deriveViewModel(createState(status, overrides), createRepository())
+      .skipVisible;
+
+  assert.equal(visible("cardFront", { remainingIds: [2], currentCardId: 1 }), true);
+  assert.equal(visible("cardFront", { currentCardId: 1 }), false);
+  assert.equal(visible("cardBack", { remainingIds: [2], currentCardId: 1 }), false);
+  assert.equal(visible("discarding", { remainingIds: [2], currentCardId: 1 }), false);
 });
 
 test("preloads the drawing card and keeps current-card states on one Question", () => {
@@ -361,7 +447,7 @@ test("announces only the four stable states and deduplicates a repeated status",
   announcer.announce(complete, cardFront);
 
   assert.deepEqual(writes, [
-    "牌堆已洗好，可以抽一張。",
+    "牌堆已洗好。",
     "已抽出卡牌，點擊翻面。",
     "問題已顯示，難度 3，共 5 級。",
     "本輪題目已全部完成。",
@@ -394,15 +480,18 @@ test("renderer updates the existing shell and shared Card without transforms", (
 
   assert.equal(elements.homeScreen.hidden, true);
   assert.equal(elements.tableScreen.hidden, false);
-  assert.equal(elements.progressText.textContent, "1 / 20");
+  assert.equal(elements.progressText.textContent, "第 2 / 20 張");
   assert.equal(
     elements.progressText.getAttribute("aria-label"),
-    "已完成 1 題，共 20 題",
+    "第 2 張，共 20 張",
   );
   assert.equal(elements.statusText.hidden, true);
   assert.equal(elements.interactionHint.textContent, "點一下卡牌翻面");
   assert.equal(elements.activeCardMount.hidden, false);
-  assert.equal(cardElements.questionText.textContent, QUESTIONS[0].question);
+  assert.equal(
+    cardElements.questionText.textContent.replaceAll("\u2060", ""),
+    QUESTIONS[0].question,
+  );
   assert.equal(
     cardElements.root.getAttribute("aria-label"),
     "翻開對話卡牌",
@@ -482,7 +571,7 @@ test("repeated renderer updates reuse Question nodes and reveal fixed panels", (
   assert.equal(elements.completeText.textContent, "這一輪，我們聊完了。");
   assert.equal(
     elements.completeHint.textContent,
-    "想再聊一次，可以從更多選項重新洗牌。",
+    "再聊一輪，會先抽還沒聊過的題目。",
   );
   assert.equal(elements.activeCardMount.hidden, true);
 
@@ -586,12 +675,12 @@ test("the complete and error panels expose their fixed recovery copy", () => {
   assert.equal(elements.completeText.textContent, "這一輪，我們聊完了。");
   assert.equal(
     elements.completeHint.textContent,
-    "想再聊一次，可以從更多選項重新洗牌。",
+    "再聊一輪，會先抽還沒聊過的題目。",
   );
   assert.equal(elements.errorPanel.hidden, true);
   assert.equal(elements.deckMount.hidden, true);
   assert.equal(elements.activeCardMount.hidden, true);
-  assert.equal(elements.progressText.textContent, "20 / 20");
+  assert.equal(elements.progressText.textContent, "20 張全部聊完");
 
   renderer.render(createState("error", { errorMessage: "boom" }));
 
@@ -870,7 +959,9 @@ test("focus follows the approved stable-state rules exactly once per change", ()
 
   track("deck", elements.deckButton);
   track("activeCard", cardElements.root);
-  track("secondaryMenuTrigger", elements.secondaryMenuTrigger);
+  elements.startButton = {};
+  track("start", elements.startButton);
+  track("playAgain", elements.playAgainButton);
   track("reload", elements.reloadButton);
 
   const renderer = createRenderer({
@@ -929,7 +1020,10 @@ test("focus follows the approved stable-state rules exactly once per change", ()
   ], "a replacement Card takes focus");
 
   renderer.render(createState("complete"));
-  assert.equal(focused.at(-1), "secondaryMenuTrigger");
+  assert.equal(focused.at(-1), "playAgain");
+
+  renderer.render(createState("home"));
+  assert.equal(focused.at(-1), "start", "returning Home hands focus to Start");
 
   renderer.render(createState("error", { errorMessage: "boom" }));
   assert.equal(focused.at(-1), "reload");

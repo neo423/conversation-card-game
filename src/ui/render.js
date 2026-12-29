@@ -4,11 +4,12 @@ import {
   canRestart,
   canReveal,
   canShuffle,
+  canSkip,
   isInteractionLocked,
 } from "../state/selectors.js";
+import { DECKS, ROUND_SIZE } from "../data/questionSchema.js";
 import { assertGameState } from "../state/gameState.js";
 
-const TOTAL_QUESTIONS = 20;
 const DECK_PROXY_COUNT = 8;
 /*
  * Statuses where the deck exists but has not been dealt yet. `remainingIds`
@@ -25,7 +26,7 @@ const PRE_DEAL_STATUSES = new Set([
 ]);
 const ERROR_TEXT = "題目暫時無法載入，請重新整理頁面。";
 const COMPLETE_TEXT = "這一輪，我們聊完了。";
-const COMPLETE_HINT = "想再聊一次，可以從更多選項重新洗牌。";
+const COMPLETE_HINT = "再聊一輪，會先抽還沒聊過的題目。";
 const QUESTION_STATUSES = new Set([
   "drawing",
   "cardBack",
@@ -46,7 +47,7 @@ const COPY_BY_STATUS = Object.freeze({
     interactionHint: "點一下洗牌",
   }),
   shuffling: Object.freeze({
-    statusText: "正在洗牌…",
+    statusText: "正在洗牌…點一下可略過",
     interactionHint: "",
   }),
   readyToDraw: Object.freeze({
@@ -187,6 +188,10 @@ function getDeckLabel(status) {
     return "牌堆，點一下洗牌";
   }
 
+  if (status === "shuffling") {
+    return "正在洗牌，點一下略過動畫";
+  }
+
   if (status === "readyToDraw") {
     return "牌堆，再點一下抽一張";
   }
@@ -206,7 +211,7 @@ function deriveDeckDepth(state) {
   }
 
   const scaled = Math.ceil(
-    (state.remainingIds.length * DECK_PROXY_COUNT) / TOTAL_QUESTIONS,
+    (state.remainingIds.length * DECK_PROXY_COUNT) / ROUND_SIZE,
   );
 
   return Math.min(DECK_PROXY_COUNT, Math.max(0, scaled));
@@ -229,6 +234,10 @@ function getActiveCardKeyshortcuts(status) {
  * the user left it so an animation never moves it mid-flight.
  */
 function getFocusTarget(status) {
+  if (status === "home") {
+    return "startButton";
+  }
+
   if (status === "deckReady" || status === "readyToDraw") {
     return "deckButton";
   }
@@ -238,7 +247,7 @@ function getFocusTarget(status) {
   }
 
   if (status === "complete") {
-    return "secondaryMenuTrigger";
+    return "playAgainButton";
   }
 
   if (status === "error") {
@@ -268,22 +277,59 @@ function getActiveCardLabel(status, question) {
   return "對話卡牌";
 }
 
-function buildViewModel(state, question) {
+/*
+ * Progress names the card on the table, so the first question reads as 1.
+ * Before the deal and after the last card there is no current card to name.
+ */
+function deriveProgress(state, deck) {
+  if (PRE_DEAL_STATUSES.has(state.status) || state.status === "error") {
+    return {
+      text: `${deck.label} · 共 ${ROUND_SIZE} 張`,
+      label: `${deck.label}牌組，這一輪共 ${ROUND_SIZE} 張`,
+    };
+  }
+
+  if (state.status === "complete") {
+    return {
+      text: `${ROUND_SIZE} 張全部聊完`,
+      label: `${ROUND_SIZE} 張全部聊完`,
+    };
+  }
+
+  const cardNumber = state.drawnIds.length + 1;
+
+  return {
+    text: `第 ${cardNumber} / ${ROUND_SIZE} 張`,
+    label: `第 ${cardNumber} 張，共 ${ROUND_SIZE} 張`,
+  };
+}
+
+function buildViewModel(state, question, savedRound = null, deck = DECKS[0]) {
   const copy = COPY_BY_STATUS[state.status];
   const isHome = state.status === "home";
   const isError = state.status === "error";
   const isComplete = state.status === "complete";
   const activeCardHidden = !QUESTION_STATUSES.has(state.status);
-  const deckDisabled = !(canShuffle(state) || canDraw(state));
+  const deckDisabled = !(
+    canShuffle(state)
+    || canDraw(state)
+    || state.status === "shuffling"
+  );
   const cardDisabled = !(canReveal(state) || canDiscard(state));
-  const progressCount = state.drawnIds.length;
+  const progress = deriveProgress(state, deck);
 
   return freezeViewModel({
     status: state.status,
     screen: isHome ? "home" : "table",
     screenPresence: deriveScreenPresence(state.status),
-    progressText: `${progressCount} / ${TOTAL_QUESTIONS}`,
-    progressLabel: `已完成 ${progressCount} 題，共 ${TOTAL_QUESTIONS} 題`,
+    progressText: progress.text,
+    progressLabel: progress.label,
+    deckId: deck.id,
+    startLabel: savedRound === null
+      ? "開始對話"
+      : `繼續第 ${savedRound.drawnIds.length + 1} 張`,
+    startNewVisible: savedRound !== null,
+    skipVisible: canSkip(state),
     statusText: copy.statusText,
     interactionHint: copy.interactionHint,
     interactionDescription: getInteractionDescription(state.status),
@@ -317,13 +363,25 @@ function buildViewModel(state, question) {
  *
  * @param {import("../state/gameState.js").GameState} state
  * @param {{getById(id: number): object}|null} repository
+ * @param {{drawnIds: number[]}|null} [savedRound] an unfinished earlier round
+ * @param {{id: string, label: string}} [deck] the chosen deck
  * @returns {Readonly<object>}
  */
-export function deriveViewModel(state, repository) {
+export function deriveViewModel(
+  state,
+  repository,
+  savedRound = null,
+  deck = DECKS[0],
+) {
   assertGameState(state);
 
   try {
-    return buildViewModel(state, resolveQuestion(state, repository));
+    return buildViewModel(
+      state,
+      resolveQuestion(state, repository),
+      savedRound,
+      deck,
+    );
   } catch (error) {
     if (error instanceof RangeError) {
       return createErrorViewModel(state);
@@ -364,6 +422,8 @@ function setDisabled(element, disabled) {
  * @param {{getById(id: number): object}|null} options.repository
  * @param {(cardElements: object, question: object) => void} options.renderCard
  * @param {{announce(state: object, previousState?: object|null): void}} options.announcer
+ * @param {() => object|null} [options.loadSavedRound]
+ * @param {() => {id: string, label: string}} [options.getDeck]
  * @returns {Readonly<{render(state: object): void}>}
  */
 export function createRenderer({
@@ -372,6 +432,8 @@ export function createRenderer({
   repository,
   renderCard,
   announcer,
+  loadSavedRound = () => null,
+  getDeck = () => DECKS[0],
 } = {}) {
   if (!elements || !cardElements) {
     throw new TypeError("Renderer elements are required.");
@@ -389,7 +451,12 @@ export function createRenderer({
 
   return Object.freeze({
     render(state) {
-      const viewModel = deriveViewModel(state, repository);
+      const viewModel = deriveViewModel(
+        state,
+        repository,
+        state.status === "home" ? loadSavedRound() : null,
+        getDeck(),
+      );
       const announcementState = viewModel.status === state.status
         ? state
         : {
@@ -408,6 +475,16 @@ export function createRenderer({
       );
       setHidden(elements.deckMount, viewModel.deck.hidden);
       setHidden(elements.activeCardMount, viewModel.activeCard.hidden);
+      // The Home copy stays as it was while the screen fades out.
+      if (viewModel.status === "home") {
+        elements.startLabel.textContent = viewModel.startLabel;
+        setHidden(elements.startNewButton, !viewModel.startNewVisible);
+
+        for (const option of elements.deckOptions) {
+          option.checked = option.value === viewModel.deckId;
+        }
+      }
+      setHidden(elements.skipButton, !viewModel.skipVisible);
       setHidden(elements.completePanel, !viewModel.completeVisible);
       setHidden(elements.errorPanel, !viewModel.errorVisible);
       // The reserved secondary slot stays mounted so the Header keeps its
@@ -493,8 +570,10 @@ export function createRenderer({
         viewModel.question?.level ?? "";
       announcer.announce(announcementState, previousState);
 
+      // The first render is page load, which must never claim the focus.
       if (
-        previousState?.status !== viewModel.status
+        previousState !== null
+        && previousState.status !== viewModel.status
         && viewModel.focusTarget !== null
       ) {
         const focusElement = viewModel.focusTarget === "activeCard"

@@ -15,14 +15,14 @@
     <title>我們還沒聊過 | Stories We Never Asked</title>
     <meta
       name="description"
-      content="一款給家人與朋友的對話卡牌遊戲。二十張問題卡，翻開一張，聊聊那些認識了一輩子卻從來沒問過的事。免安裝，開啟即玩。"
+      content="一款給家人、伴侶與朋友的對話卡牌遊戲。三副牌、一百道題，翻開一張，聊聊那些認識了一輩子卻從來沒問過的事。免安裝，開啟即玩。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_TW" />
     <meta property="og:title" content="我們還沒聊過 | Stories We Never Asked" />
     <meta
       property="og:description"
-      content="一款給家人與朋友的對話卡牌遊戲。二十張問題卡，翻開一張，聊聊那些認識了一輩子卻從來沒問過的事。"
+      content="一款給家人、伴侶與朋友的對話卡牌遊戲。三副牌、一百道題，翻開一張，聊聊那些認識了一輩子卻從來沒問過的事。"
     />
     <!-- Release Candidate hold. Revisit before the v1.0 launch. -->
     <meta name="robots" content="noindex, nofollow" />
@@ -39,6 +39,21 @@
     />
     <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <!-- The deck is hidden on Home, so its picture would otherwise load late. -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="./assets/deck/slab-portrait.webp"
+      media="not all and (orientation: landscape) and (max-height: 480px)"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="./assets/deck/slab-landscape.webp"
+      media="(orientation: landscape) and (max-height: 480px)"
+    />
     <link rel="stylesheet" href="./styles/tokens.css" />
     <link rel="stylesheet" href="./styles/base.css" />
     <link rel="stylesheet" href="./styles/tabletop.css" />
@@ -102,12 +117,65 @@
         </header>
 
         <div class="home-screen__visual" aria-hidden="true">
-          <div class="home-card-stack" data-home-hero></div>
+          <div class="home-card-stack" data-home-hero>
+            <img
+              class="home-card-stack__picture"
+              src="./assets/deck/home-cards.webp"
+              width="1154"
+              height="1050"
+              alt=""
+              draggable="false"
+            >
+          </div>
         </div>
 
         <div class="home-screen__action" data-home-action>
+          <fieldset class="home-decks" data-deck-picker>
+            <legend class="visually-hidden">這次想和誰聊？</legend>
+            <label class="home-deck">
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="deck"
+                value="family"
+                autocomplete="off"
+                data-deck-option
+              />
+              <span class="home-deck__label">和家人</span>
+            </label>
+            <label class="home-deck">
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="deck"
+                value="partner"
+                autocomplete="off"
+                data-deck-option
+              />
+              <span class="home-deck__label">和伴侶</span>
+            </label>
+            <label class="home-deck">
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="deck"
+                value="friends"
+                autocomplete="off"
+                data-deck-option
+              />
+              <span class="home-deck__label">和朋友</span>
+            </label>
+          </fieldset>
           <button class="home-cta" type="button" data-action="start">
-            <span class="home-cta__label">開始對話</span>
+            <span class="home-cta__label" data-start-label>開始對話</span>
+          </button>
+          <button
+            class="home-start-new"
+            type="button"
+            data-action="start-new"
+            hidden
+          >
+            開始新的一輪
           </button>
         </div>
 
@@ -172,7 +240,6 @@
           </article>
         </section>
 
-        <span class="home-scroll-hint" aria-hidden="true"></span>
 
         <p class="visually-hidden" data-shell-status aria-live="polite">
           正在準備對話…
@@ -205,7 +272,7 @@
             data-progress-text
             aria-label="目前進度"
           >
-            0 / 20
+            家人 · 共 20 張
           </p>
           <div
             class="game-table__secondary-mount"
@@ -240,6 +307,23 @@
               >
                 重新洗牌
               </button>
+              <button
+                class="game-table__menu-item game-table__menu-item--check"
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked="false"
+                data-action="menu-order"
+              >
+                完全隨機出題
+              </button>
+              <button
+                class="game-table__menu-item"
+                type="button"
+                role="menuitem"
+                data-action="menu-change-deck"
+              >
+                換牌組
+              </button>
             </div>
           </div>
         </header>
@@ -256,218 +340,68 @@
             >
               <span class="visually-hidden">點一下牌堆開始洗牌</span>
               <span
-                class="card-root table-deck__proxy"
+                class="table-deck__proxy"
                 data-deck-proxy
                 aria-hidden="true"
-                style="--stack-x: -4px; --stack-y: 10px; --stack-rotation: -2deg; --stack-order: 1"
+                style="--stack-x: 0.8px; --stack-y: 30.1px; --stack-rotation: -0.25deg; --stack-order: 1"
               >
-                <span class="card-lift">
-                  <span class="card-float">
-                    <span class="card-tilt">
-                      <span class="card-inner">
-                        <span class="card-surface card-back"></span>
-                        <span class="card-edge card-edge--top"></span>
-                        <span class="card-edge card-edge--right"></span>
-                        <span class="card-edge card-edge--bottom"></span>
-                        <span class="card-edge card-edge--left"></span>
-                      </span>
-                    </span>
-                  </span>
-                </span>
+                <span class="table-deck__slab"></span>
               </span>
               <span
-                class="card-root table-deck__proxy"
+                class="table-deck__proxy"
                 data-deck-proxy
                 aria-hidden="true"
-                style="--stack-x: 3px; --stack-y: 9px; --stack-rotation: 1.5deg; --stack-order: 2"
+                style="--stack-x: -0.6px; --stack-y: 25.8px; --stack-rotation: 0.2deg; --stack-order: 2"
               >
-                <span class="card-lift">
-                  <span class="card-float">
-                    <span class="card-tilt">
-                      <span class="card-inner">
-                        <span class="card-surface card-back"></span>
-                        <span class="card-edge card-edge--top"></span>
-                        <span class="card-edge card-edge--right"></span>
-                        <span class="card-edge card-edge--bottom"></span>
-                        <span class="card-edge card-edge--left"></span>
-                      </span>
-                    </span>
-                  </span>
-                </span>
+                <span class="table-deck__slab"></span>
               </span>
               <span
-                class="card-root table-deck__proxy"
+                class="table-deck__proxy"
                 data-deck-proxy
                 aria-hidden="true"
-                style="--stack-x: -2px; --stack-y: 8px; --stack-rotation: -1deg; --stack-order: 3"
+                style="--stack-x: 0.5px; --stack-y: 21.5px; --stack-rotation: -0.15deg; --stack-order: 3"
               >
-                <span class="card-lift">
-                  <span class="card-float">
-                    <span class="card-tilt">
-                      <span class="card-inner">
-                        <span class="card-surface card-back"></span>
-                        <span class="card-edge card-edge--top"></span>
-                        <span class="card-edge card-edge--right"></span>
-                        <span class="card-edge card-edge--bottom"></span>
-                        <span class="card-edge card-edge--left"></span>
-                      </span>
-                    </span>
-                  </span>
-                </span>
+                <span class="table-deck__slab"></span>
               </span>
               <span
-                class="card-root table-deck__proxy"
+                class="table-deck__proxy"
                 data-deck-proxy
                 aria-hidden="true"
-                style="--stack-x: 4px; --stack-y: 6px; --stack-rotation: 2deg; --stack-order: 4"
+                style="--stack-x: -0.9px; --stack-y: 17.2px; --stack-rotation: 0.25deg; --stack-order: 4"
               >
-                <span class="card-lift">
-                  <span class="card-float">
-                    <span class="card-tilt">
-                      <span class="card-inner">
-                        <span class="card-surface card-back"></span>
-                        <span class="card-edge card-edge--top"></span>
-                        <span class="card-edge card-edge--right"></span>
-                        <span class="card-edge card-edge--bottom"></span>
-                        <span class="card-edge card-edge--left"></span>
-                      </span>
-                    </span>
-                  </span>
-                </span>
+                <span class="table-deck__slab"></span>
               </span>
               <span
-                class="card-root table-deck__proxy"
+                class="table-deck__proxy"
                 data-deck-proxy
                 aria-hidden="true"
-                style="--stack-x: -3px; --stack-y: 5px; --stack-rotation: -1.5deg; --stack-order: 5"
+                style="--stack-x: 0.6px; --stack-y: 12.9px; --stack-rotation: -0.2deg; --stack-order: 5"
               >
-                <span class="card-lift">
-                  <span class="card-float">
-                    <span class="card-tilt">
-                      <span class="card-inner">
-                        <span class="card-surface card-back"></span>
-                        <span class="card-edge card-edge--top"></span>
-                        <span class="card-edge card-edge--right"></span>
-                        <span class="card-edge card-edge--bottom"></span>
-                        <span class="card-edge card-edge--left"></span>
-                      </span>
-                    </span>
-                  </span>
-                </span>
+                <span class="table-deck__slab"></span>
               </span>
               <span
-                class="card-root table-deck__proxy"
+                class="table-deck__proxy"
                 data-deck-proxy
                 aria-hidden="true"
-                style="--stack-x: 2px; --stack-y: 3px; --stack-rotation: 1deg; --stack-order: 6"
+                style="--stack-x: -0.4px; --stack-y: 8.6px; --stack-rotation: 0.15deg; --stack-order: 6"
               >
-                <span class="card-lift">
-                  <span class="card-float">
-                    <span class="card-tilt">
-                      <span class="card-inner">
-                        <span class="card-surface card-back"></span>
-                        <span class="card-edge card-edge--top"></span>
-                        <span class="card-edge card-edge--right"></span>
-                        <span class="card-edge card-edge--bottom"></span>
-                        <span class="card-edge card-edge--left"></span>
-                      </span>
-                    </span>
-                  </span>
-                </span>
+                <span class="table-deck__slab"></span>
               </span>
               <span
-                class="card-root table-deck__proxy"
+                class="table-deck__proxy"
                 data-deck-proxy
                 aria-hidden="true"
-                style="--stack-x: -1px; --stack-y: 2px; --stack-rotation: -0.5deg; --stack-order: 7"
+                style="--stack-x: 0.3px; --stack-y: 4.3px; --stack-rotation: -0.1deg; --stack-order: 7"
               >
-                <span class="card-lift">
-                  <span class="card-float">
-                    <span class="card-tilt">
-                      <span class="card-inner">
-                        <span class="card-surface card-back"></span>
-                        <span class="card-edge card-edge--top"></span>
-                        <span class="card-edge card-edge--right"></span>
-                        <span class="card-edge card-edge--bottom"></span>
-                        <span class="card-edge card-edge--left"></span>
-                      </span>
-                    </span>
-                  </span>
-                </span>
+                <span class="table-deck__slab"></span>
               </span>
               <span
-                class="card-root table-deck__proxy"
+                class="table-deck__proxy"
                 data-deck-proxy
                 aria-hidden="true"
                 style="--stack-x: 0px; --stack-y: 0px; --stack-rotation: 0deg; --stack-order: 8"
               >
-                <span class="card-contact-shadow"></span>
-                <span class="card-lift">
-                  <span class="card-float">
-                    <span class="card-tilt">
-                      <span class="card-inner">
-                        <span class="card-surface card-back">
-                          <svg
-                            class="card-back__corner card-back__corner--top-left"
-                            viewBox="0 0 32 32"
-                            aria-hidden="true"
-                            focusable="false"
-                          >
-                            <path d="M16 3.5 18.3 13 27.5 15.5 18.3 18 16 27.5 13.7 18 4.5 15.5 13.7 13Z"></path>
-                          </svg>
-                          <svg
-                            class="card-back__corner card-back__corner--top-right"
-                            viewBox="0 0 32 32"
-                            aria-hidden="true"
-                            focusable="false"
-                          >
-                            <path d="M16 3.5 18.3 13 27.5 15.5 18.3 18 16 27.5 13.7 18 4.5 15.5 13.7 13Z"></path>
-                          </svg>
-                          <svg
-                            class="card-back__corner card-back__corner--bottom-right"
-                            viewBox="0 0 32 32"
-                            aria-hidden="true"
-                            focusable="false"
-                          >
-                            <path d="M16 3.5 18.3 13 27.5 15.5 18.3 18 16 27.5 13.7 18 4.5 15.5 13.7 13Z"></path>
-                          </svg>
-                          <svg
-                            class="card-back__corner card-back__corner--bottom-left"
-                            viewBox="0 0 32 32"
-                            aria-hidden="true"
-                            focusable="false"
-                          >
-                            <path d="M16 26C8.6 20.6 4.8 17.4 4.8 13.2A5.4 5.4 0 0 1 16 10.4a5.4 5.4 0 0 1 11.2 2.8C27.2 17.4 23.4 20.6 16 26Z"></path>
-                          </svg>
-                          <span
-                            class="card-back__ring"
-                            aria-hidden="true"
-                          ></span>
-                          <span class="card-back__content">
-                            <span
-                              class="card-back__brand-mark"
-                              aria-hidden="true"
-                            ></span>
-                            <span
-                              class="card-back__divider"
-                              aria-hidden="true"
-                            ></span>
-                            <span class="card-back__brand">
-                              我們還沒聊過
-                            </span>
-                            <span class="card-back__subbrand">
-                              家庭互動對話卡牌
-                            </span>
-                          </span>
-                        </span>
-                        <span class="card-edge card-edge--top"></span>
-                        <span class="card-edge card-edge--right"></span>
-                        <span class="card-edge card-edge--bottom"></span>
-                        <span class="card-edge card-edge--left"></span>
-                      </span>
-                    </span>
-                  </span>
-                </span>
+                <span class="table-deck__slab"></span>
               </span>
             </button>
           </div>
@@ -488,6 +422,22 @@
           >
             <p class="game-table__panel-text" data-complete-text></p>
             <p class="game-table__panel-hint" data-complete-hint></p>
+            <div class="game-table__panel-actions">
+              <button
+                class="game-table__panel-action game-table__panel-action--primary"
+                type="button"
+                data-action="play-again"
+              >
+                再聊一輪
+              </button>
+              <button
+                class="game-table__panel-action"
+                type="button"
+                data-action="return-home"
+              >
+                回首頁
+              </button>
+            </div>
           </section>
           <section
             class="game-table__panel"
@@ -530,6 +480,15 @@
               aria-atomic="true"
             ></p>
           </div>
+        <button
+          class="game-table__skip"
+          type="button"
+          data-action="skip"
+          aria-label="先跳過這題，放回牌底"
+          hidden
+        >
+          先跳過
+        </button>
         </div>
       </section>
     </main>

@@ -43,7 +43,7 @@
   top: calc(100% + var(--space-2));
   inset-inline-end: 0;
   display: grid;
-  min-width: 9.5rem;
+  min-width: 13rem;
   padding: var(--space-1);
   border: 1px solid rgb(197 164 94 / 46%);
   border-radius: var(--radius-md);
@@ -64,6 +64,42 @@
 }
 
 .game-table__menu-item:hover {
+  background: rgb(197 164 94 / 14%);
+}
+
+.game-table__menu-item--check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
+.game-table__menu-item--check::after {
+  color: var(--color-gold-500);
+  content: "✓";
+  opacity: 0;
+}
+
+.game-table__menu-item--check[aria-checked="true"]::after {
+  opacity: 1;
+}
+
+.game-table__skip {
+  min-height: var(--touch-target);
+  padding-inline: var(--space-4);
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--color-navy-900) 78%, transparent);
+  font-family: var(--font-serif);
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.1em;
+  text-decoration: underline;
+  text-decoration-color: rgb(197 164 94 / 70%);
+  text-underline-offset: 0.35em;
+}
+
+.game-table__skip:hover {
+  color: var(--color-navy-900);
   background: rgb(197 164 94 / 14%);
 }
 
@@ -102,6 +138,23 @@
 
 .game-table__panel-action:hover {
   background: rgb(197 164 94 / 14%);
+}
+
+.game-table__panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+}
+
+.game-table__panel-action--primary {
+  background: var(--color-navy-900);
+  color: var(--color-ivory-100);
+}
+
+.game-table__panel-action--primary:hover {
+  background: var(--color-navy-700);
 }
 
 .game-table__hint-region {
@@ -184,6 +237,7 @@
 
 .game-table__secondary-trigger:focus-visible,
 .game-table__menu-item:focus-visible,
+.game-table__skip:focus-visible,
 .game-table__panel-action:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
@@ -192,5 +246,12 @@
 @media (min-width: 768px) {
   .game-table__hint-region {
     min-height: 64px;
+  }
+}
+
+/* A sideways phone has no room for the taller desktop hint reservation. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .game-table__hint-region {
+    min-height: 48px;
   }
 }

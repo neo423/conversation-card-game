@@ -126,9 +126,10 @@ test("production keeps the exact Card topology and no gameplay navigation contro
     (html.match(/\bdata-editorial-environment(?=[\s>])/g) ?? []).length,
     1,
   );
-  assert.equal((home.match(/<button\b/g) ?? []).length, 1);
-  // Start, Deck, `•••` trigger, 重新洗牌 menu item, error reload.
-  assert.equal((html.match(/<button\b/g) ?? []).length, 5);
+  assert.equal((home.match(/<button\b/g) ?? []).length, 2);
+  // Start, start-new, Deck, `•••` trigger, its three menu items, 先跳過, error
+  // reload, and the two follow-up actions of the finished round.
+  assert.equal((html.match(/<button\b/g) ?? []).length, 11);
 
   for (const action of FORBIDDEN_ACTIONS) {
     assert.doesNotMatch(html, new RegExp(`data-action="${action}"[^-]`));
@@ -145,16 +146,9 @@ test("production keeps the exact Card topology and no gameplay navigation contro
   assert.match(html, /data-secondary-menu-mount/);
 });
 
-test("the Home Hero owns three decorative Cards with no runtime", async () => {
-  const [heroSource, mainSource] = await Promise.all([
-    readProjectFile("src/ui/homeHero.js"),
-    readProjectFile("src/main.js"),
-  ]);
+test("Home adds no runtime and production has one of each", async () => {
+  const mainSource = await readProjectFile("src/main.js");
 
-  assert.doesNotMatch(
-    heroSource,
-    /cardGyroFloat|cardTilt|gestures|scheduler|addEventListener|deviceOrientation/i,
-  );
   assert.equal(
     (mainSource.match(/createCardGyroFloat\(/g) ?? []).length,
     1,
@@ -370,7 +364,7 @@ test("the formal asset gate stays all-or-none with no production reference", asy
       /editorial-tabletop-(portrait|landscape)\.(avif|webp)/,
     );
     assert.doesNotMatch(html, /data-editorial-environment-asset/);
-    assert.doesNotMatch(html, /<link[^>]+rel="preload"[^>]+as="image"/i);
+    assert.doesNotMatch(html, /<link[^>]+rel="preload"[^>]+assets\/backgrounds/i);
   } else {
     assert.match(html, /type="image\/avif"[\s\S]*type="image\/webp"/);
   }

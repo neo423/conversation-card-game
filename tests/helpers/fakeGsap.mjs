@@ -163,6 +163,11 @@ export function createFakeGsap() {
           return timeline;
         },
 
+        timeScale(rate) {
+          timeline.rate = rate;
+          return timeline;
+        },
+
         advanceTo(position) {
           if (settled) {
             return timeline;

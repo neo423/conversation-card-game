@@ -32,6 +32,7 @@ export const ARTIFACT_ALLOWLIST = Object.freeze({
     "NOTICE.md",
   ]),
   directories: Object.freeze([
+    "assets/deck",
     "assets/icons",
     "assets/vendor/gsap",
     "data",

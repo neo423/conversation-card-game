@@ -122,6 +122,7 @@ function createProductionDocument({
   finePointer = true,
   permissionResult = "denied",
   reducedMotion = false,
+  localStorage = null,
 } = {}) {
   const baseDocument = createFakeDocument();
   const documentEvents = createFakeEventTarget({
@@ -141,6 +142,7 @@ function createProductionDocument({
 
   const windowRef = createFakeEventTarget({
     isSecureContext: true,
+    localStorage,
     DeviceOrientationEvent: FakeDeviceOrientationEvent,
     screen: { orientation: screenOrientation },
     setTimeout: timers.timers.setTimeout,
@@ -208,6 +210,12 @@ function createProductionDocument({
     ['[data-screen="home"]', documentRef.createElement("section")],
     ['[data-screen="table"]', documentRef.createElement("section")],
     ['[data-action="start"]', documentRef.createElement("button")],
+    ["[data-start-label]", documentRef.createElement("span")],
+    ['[data-action="start-new"]', documentRef.createElement("button")],
+    ['[data-action="menu-order"]', documentRef.createElement("button")],
+    ['[data-action="menu-change-deck"]', documentRef.createElement("button")],
+    ["[data-deck-picker]", documentRef.createElement("fieldset")],
+    ['[data-action="skip"]', documentRef.createElement("button")],
     ['[data-action="deck"]', documentRef.createElement("button")],
     ["[data-deck-mount]", createDiv()],
     ["[data-active-card-mount]", createDiv()],
@@ -225,6 +233,8 @@ function createProductionDocument({
     ["[data-complete-panel]", documentRef.createElement("section")],
     ["[data-complete-text]", documentRef.createElement("p")],
     ["[data-complete-hint]", documentRef.createElement("p")],
+    ['[data-action="play-again"]', documentRef.createElement("button")],
+    ['[data-action="return-home"]', documentRef.createElement("button")],
     ["[data-error-panel]", documentRef.createElement("section")],
     ["[data-error-text]", documentRef.createElement("p")],
     ["[data-home-brand-group]", documentRef.createElement("header")],
@@ -236,10 +246,16 @@ function createProductionDocument({
   const stackCards = Array.from({ length: 8 }, createDiv);
 
   documentRef.querySelector = (selector) => selectors.get(selector) ?? null;
-  documentRef.querySelectorAll = (selector) =>
-    selector === "[data-deck-proxy]" ? stackCards : [];
+  const deckOptions = ["family", "partner", "friends"].map((value) =>
+    Object.assign(documentRef.createElement("input"), { value }));
+
+  documentRef.querySelectorAll = (selector) => ({
+    "[data-deck-proxy]": stackCards,
+    "[data-deck-option]": deckOptions,
+  })[selector] ?? [];
 
   return {
+    deckOptions,
     documentRef,
     finePointerQuery,
     motionQuery,
@@ -374,12 +390,23 @@ test("runs the complete happy path in action and animation order", async () => {
 
   assert.deepEqual(
     Object.keys(controller).sort(),
-    ["discard", "draw", "enterTable", "restart", "reveal", "shuffle"],
+    [
+      "discard",
+      "draw",
+      "enterTable",
+      "restart",
+      "resume",
+      "returnHome",
+      "reveal",
+      "setOrderMode",
+      "shuffle",
+      "skip",
+      "skipShuffle",
+    ],
   );
 
   await controller.enterTable();
   await controller.shuffle();
-  await controller.draw();
   await controller.reveal();
   await controller.discard("left", "button");
 
@@ -457,8 +484,12 @@ test("uses injected deterministic RNG to create reproducible ordering", async ()
   await firstController.shuffle();
   await secondController.shuffle();
 
-  assert.deepEqual(first.session.getState().remainingIds, [4, 2, 5, 3, 1]);
-  assert.deepEqual(second.session.getState().remainingIds, [4, 2, 5, 3, 1]);
+  for (const { actions } of [first, second]) {
+    assert.deepEqual(
+      actions.find(({ type }) => type === "SHUFFLE_COMPLETED").order,
+      [4, 2, 5, 3, 1],
+    );
+  }
 });
 
 test("locks conflicting operations while an animation is pending", async () => {
@@ -501,7 +532,7 @@ test("locks conflicting operations while an animation is pending", async () => {
   shuffleDeferred.resolve();
   await firstShuffle;
 
-  assert.equal(recording.session.getState().status, "readyToDraw");
+  assert.equal(recording.session.getState().status, "cardBack");
   assert.equal(
     recording.actions.filter(({ type }) => type === "SHUFFLE_STARTED").length,
     1,
@@ -581,12 +612,20 @@ test("restart resets a current card before shuffling a new cycle", async () => {
     "animation:resetDeck",
     "animation:shuffleDeck",
     "action:RESTART_COMPLETED",
+    "action:DRAW_STARTED",
+    "animation:drawCard",
+    "action:DRAW_COMPLETED",
   ]);
+  assert.deepEqual(
+    fake.calls.find(({ method }) => method === "shuffleDeck").args,
+    [{ quick: true }],
+    "a replay uses the short shuffle",
+  );
   assert.deepEqual(recording.session.getState(), {
-    status: "readyToDraw",
-    remainingIds: [2, 3, 1],
+    status: "cardBack",
+    remainingIds: [2, 3],
     drawnIds: [],
-    currentCardId: null,
+    currentCardId: 1,
     cycle: 5,
     errorMessage: null,
   });
@@ -617,9 +656,12 @@ test("restart skips resetDeck when there is no current card", async () => {
     "action:RESTART_STARTED",
     "animation:shuffleDeck",
     "action:RESTART_COMPLETED",
+    "action:DRAW_STARTED",
+    "animation:drawCard",
+    "action:DRAW_COMPLETED",
   ]);
   assert.equal(recording.session.getState().cycle, 2);
-  assert.equal(recording.session.getState().status, "readyToDraw");
+  assert.equal(recording.session.getState().status, "cardBack");
 });
 
 test("discard enters complete without drawing a replacement", async () => {
@@ -784,11 +826,10 @@ test("Task 20 composes one inactive production runtime and one binding set", asy
   assert.equal(dom.permissionCalls.length, 0);
   assert.equal(dom.documentRef.listenerCount("visibilitychange"), 0);
   assert.equal(dom.windowRef.listenerCount("deviceorientation"), 0);
-  assert.equal(heroMount.children.length, 3);
-  for (const heroCard of heroMount.children) {
-    assert.equal(heroCard.listenerCount("pointerdown"), 0);
-    assert.equal(heroCard.listenerCount("pointermove"), 0);
-  }
+  // Home is static markup: bootstrapping must not add to it or listen on it.
+  assert.equal(heroMount.children.length, 0);
+  assert.equal(heroMount.listenerCount("pointerdown"), 0);
+  assert.equal(heroMount.listenerCount("pointermove"), 0);
 
   cleanup();
   cleanup();
@@ -832,15 +873,11 @@ test("Task 20 gates Start once and completes the gesture-first production flow",
 
   deckButton.dispatchEvent({ type: "click" });
   await finishNewTimelines(harness);
-  assert.equal(table.dataset.status, "readyToDraw");
-
-  deckButton.dispatchEvent({ type: "click" });
-  await finishNewTimelines(harness);
   assert.equal(table.dataset.status, "cardBack");
   assert.equal(activeCard.dataset.cardFace, "back");
   assert.equal(
     harness.selectors.get("[data-progress-text]").textContent,
-    "0 / 20",
+    "第 1 / 20 張",
   );
 
   dispatchPointer(activeCard, "pointerdown", { timeStamp: 100 });
@@ -879,7 +916,7 @@ test("Task 20 gates Start once and completes the gesture-first production flow",
   assert.equal(activeCard.dataset.cardFace, "back");
   assert.equal(
     harness.selectors.get("[data-progress-text]").textContent,
-    "1 / 20",
+    "第 2 / 20 張",
   );
   assert.equal(activeMount.children.length, 1);
 
@@ -1076,10 +1113,6 @@ test("Task 11 completes a whole 20-card round through the composed production fl
 
   deckButton.dispatchEvent({ type: "click" });
   await finishNewTimelines(harness);
-  assert.equal(table.dataset.status, "readyToDraw");
-
-  deckButton.dispatchEvent({ type: "click" });
-  await finishNewTimelines(harness);
   assert.equal(table.dataset.status, "cardBack");
 
   const deckMount = harness.selectors.get("[data-deck-mount]");
@@ -1091,7 +1124,7 @@ test("Task 11 completes a whole 20-card round through the composed production fl
       "cardBack",
       `round ${round + 1} must start on a Card Back`,
     );
-    assert.equal(progress.textContent, `${round} / 20`);
+    assert.equal(progress.textContent, `第 ${round + 1} / 20 張`);
     deckDepths.push(Number(deckMount.dataset.deckDepth));
 
     const timeStamp = 1000 + round * 1000;
@@ -1121,7 +1154,7 @@ test("Task 11 completes a whole 20-card round through the composed production fl
   }
 
   assert.equal(table.dataset.status, "complete");
-  assert.equal(progress.textContent, "20 / 20");
+  assert.equal(progress.textContent, "20 張全部聊完");
   assert.equal(
     harness.selectors.get("[data-deck-mount]").dataset.deckDepth,
     "0",
@@ -1134,7 +1167,7 @@ test("Task 11 completes a whole 20-card round through the composed production fl
   );
   assert.equal(
     harness.selectors.get("[data-complete-hint]").textContent,
-    "想再聊一次，可以從更多選項重新洗牌。",
+    "再聊一輪，會先抽還沒聊過的題目。",
   );
   assert.equal(activeMount.children.length, 1);
   assert.equal(harness.stackCards.length, 8);
@@ -1158,7 +1191,7 @@ test("Task 11 completes a whole 20-card round through the composed production fl
     1,
   );
   assert.equal(
-    announcements.filter((message) => message === "牌堆已洗好，可以抽一張。")
+    announcements.filter((message) => message === "牌堆已洗好。")
       .length,
     1,
   );
@@ -1196,14 +1229,11 @@ test("Task 11 recovers a fresh cycle through restart after completion", async ()
   await controller.restart();
   const restarted = session.getState();
 
-  assert.equal(restarted.status, "readyToDraw");
+  assert.equal(restarted.status, "cardBack");
   assert.equal(restarted.cycle, cycleBefore + 1);
   assert.equal(restarted.drawnIds.length, 0);
-  assert.equal(restarted.remainingIds.length, 2);
-  assert.equal(restarted.currentCardId, null);
-
-  await controller.draw();
-  assert.equal(session.getState().status, "cardBack");
+  assert.equal(restarted.remainingIds.length, 1);
+  assert.notEqual(restarted.currentCardId, null);
 });
 
 test("Task 21 restarts a fresh round from the production secondary menu", async () => {
@@ -1220,8 +1250,6 @@ test("Task 21 restarts a fresh round from the production secondary menu", async 
     .firstElementChild;
 
   startButton.dispatchEvent({ type: "click" });
-  await finishNewTimelines(harness);
-  deckButton.dispatchEvent({ type: "click" });
   await finishNewTimelines(harness);
   deckButton.dispatchEvent({ type: "click" });
   await finishNewTimelines(harness);
@@ -1243,7 +1271,7 @@ test("Task 21 restarts a fresh round from the production secondary menu", async 
   await finishNewTimelines(harness);
 
   assert.equal(table.dataset.status, "cardBack");
-  assert.equal(progress.textContent, "1 / 20");
+  assert.equal(progress.textContent, "第 2 / 20 張");
   assert.equal(trigger.disabled, false);
 
   trigger.dispatchEvent({ type: "click" });
@@ -1252,14 +1280,14 @@ test("Task 21 restarts a fresh round from the production secondary menu", async 
 
   reshuffle.dispatchEvent({ type: "click" });
   await finishNewTimelines(harness);
+  assert.equal(progress.textContent, "第 2 / 20 張", "the first tap only asks");
+
+  reshuffle.dispatchEvent({ type: "click" });
+  await finishNewTimelines(harness);
 
   assert.equal(menu.hidden, true);
   assert.equal(trigger.getAttribute("aria-expanded"), "false");
-  assert.equal(table.dataset.status, "readyToDraw");
-  assert.equal(progress.textContent, "0 / 20");
-
-  deckButton.dispatchEvent({ type: "click" });
-  await finishNewTimelines(harness);
+  assert.equal(progress.textContent, "第 1 / 20 張");
   assert.equal(table.dataset.status, "cardBack");
   assert.equal(
     harness.selectors.get("[data-active-card-mount]").children.length,
@@ -1269,6 +1297,63 @@ test("Task 21 restarts a fresh round from the production secondary menu", async 
   harness.cleanup();
   assert.equal(trigger.listenerCount("click"), 0);
   assert.equal(reshuffle.listenerCount("click"), 0);
+});
+
+test("the finished round offers another round and a way back Home", async () => {
+  const harness = await createProductionHarness();
+  const home = harness.selectors.get('[data-screen="home"]');
+  const table = harness.selectors.get('[data-screen="table"]');
+  const startButton = harness.selectors.get('[data-action="start"]');
+  const deckButton = harness.selectors.get('[data-action="deck"]');
+  const playAgain = harness.selectors.get('[data-action="play-again"]');
+  const returnHome = harness.selectors.get('[data-action="return-home"]');
+  const activeCard = harness.selectors
+    .get("[data-active-card-mount]")
+    .firstElementChild;
+  const press = async (key) => {
+    activeCard.dispatchEvent({ type: "keydown", key, preventDefault() {} });
+    await finishNewTimelines(harness);
+  };
+  const click = async (button) => {
+    button.dispatchEvent({ type: "click" });
+    await finishNewTimelines(harness);
+  };
+  const finishRound = async () => {
+    for (let index = 0; index < 20; index += 1) {
+      await press("Enter");
+      await press("ArrowLeft");
+    }
+
+    assert.equal(table.dataset.status, "complete");
+    assert.equal(harness.documentRef.activeElement, playAgain);
+  };
+
+  await click(startButton);
+
+  await click(deckButton);
+  await finishRound();
+
+  await click(playAgain);
+  assert.equal(table.dataset.status, "cardBack");
+  await finishRound();
+
+  await click(returnHome);
+  assert.equal(table.dataset.status, "home");
+  assert.equal(home.hidden, false);
+  assert.equal(table.hidden, true);
+  assert.equal(harness.documentRef.activeElement, startButton);
+
+  // Start works a second time without asking for motion access again.
+  await click(startButton);
+  assert.equal(table.dataset.status, "deckReady");
+  assert.equal(home.hidden, true);
+  assert.equal(harness.permissionCalls.length, 1);
+  await click(deckButton);
+  await finishRound();
+
+  harness.cleanup();
+  assert.equal(playAgain.listenerCount("click"), 0);
+  assert.equal(returnHome.listenerCount("click"), 0);
 });
 
 test("Task 23 completes a keyboard-only round with the approved focus rules", async () => {
@@ -1297,12 +1382,6 @@ test("Task 23 completes a keyboard-only round with the approved focus rules", as
 
   deckButton.dispatchEvent({ type: "click" });
   await finishNewTimelines(harness);
-  assert.equal(table.dataset.status, "readyToDraw");
-  assert.equal(harness.documentRef.activeElement, deckButton);
-
-  deckButton.dispatchEvent({ type: "click" });
-  await finishNewTimelines(harness);
-
   assert.equal(table.dataset.status, "cardBack");
   assert.equal(
     harness.documentRef.activeElement,
@@ -1332,7 +1411,7 @@ test("Task 23 completes a keyboard-only round with the approved focus rules", as
   assert.equal(table.dataset.status, "cardBack");
   assert.equal(
     harness.selectors.get("[data-progress-text]").textContent,
-    "1 / 20",
+    "第 2 / 20 張",
   );
 
   press(activeCard, " ");
@@ -1345,7 +1424,7 @@ test("Task 23 completes a keyboard-only round with the approved focus rules", as
   assert.equal(table.dataset.status, "cardBack");
   assert.equal(
     harness.selectors.get("[data-progress-text]").textContent,
-    "2 / 20",
+    "第 3 / 20 張",
   );
   assert.equal(
     harness.selectors.get("[data-active-card-mount]").children.length,
@@ -1367,8 +1446,6 @@ test("Task 20 cleanup cancels an active drag and removes temporary presentation"
   ).firstElementChild;
 
   startButton.dispatchEvent({ type: "click" });
-  await finishNewTimelines(harness);
-  deckButton.dispatchEvent({ type: "click" });
   await finishNewTimelines(harness);
   deckButton.dispatchEvent({ type: "click" });
   await finishNewTimelines(harness);
@@ -1513,4 +1590,261 @@ test("Task 20 source shares one motion identity and imports no QA fixture", asyn
     /bindCardGestures\s*\([\s\S]*?motion[\s\S]*?\)/,
   );
   assert.doesNotMatch(source, /tests\/manual|fixture|nextButton|reshuffleButton/i);
+});
+
+function createMemoryStorage() {
+  const values = new Map();
+
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: (key) => values.delete(key),
+  };
+}
+
+test("skip puts the open card at the bottom and does not count it", async () => {
+  const recording = createRecordingSession(createState({
+    status: "cardFront",
+    remainingIds: [1, 2],
+    drawnIds: [4],
+    currentCardId: 3,
+  }));
+  const fake = createFakeAnimations();
+  const controller = createGameController({
+    session: recording.session,
+    repository: createRepository([1, 2, 3, 4]),
+    animations: fake.animations,
+  });
+
+  await controller.skip();
+
+  const state = recording.session.getState();
+  assert.equal(state.status, "cardBack");
+  assert.deepEqual(state.remainingIds, [3, 1]);
+  assert.equal(state.currentCardId, 2);
+  assert.deepEqual(state.drawnIds, [4]);
+
+  await controller.skip();
+  assert.equal(
+    recording.session.getState().currentCardId,
+    2,
+    "an unopened card cannot be skipped",
+  );
+});
+
+test("skipShuffle ends only a running shuffle and still deals the card", async () => {
+  const shuffleDeferred = createDeferred();
+  const recording = createRecordingSession(createState());
+  const fake = createFakeAnimations({
+    behaviors: {
+      shuffleDeck: () => shuffleDeferred.promise,
+      finishImmediately: () => shuffleDeferred.resolve(),
+    },
+  });
+  const controller = createGameController({
+    session: recording.session,
+    repository: createRepository(),
+    animations: fake.animations,
+  });
+  const finishes = () =>
+    fake.calls.filter(({ method }) => method === "finishImmediately").length;
+
+  controller.skipShuffle();
+  assert.equal(finishes(), 0);
+
+  const shuffle = controller.shuffle();
+  await flushMicrotasks();
+  controller.skipShuffle();
+  await shuffle;
+
+  assert.equal(finishes(), 1);
+  assert.equal(recording.session.getState().status, "cardBack");
+  controller.skipShuffle();
+  assert.equal(finishes(), 1);
+});
+
+test("setOrderMode reorders only the cards still in the deck", async () => {
+  const questions = LOCAL_QUESTIONS;
+  const level = new Map(questions.map(({ id, level: value }) => [id, value]));
+  const ids = questions.map(({ id }) => id);
+  const recording = createRecordingSession(createState({
+    status: "cardBack",
+    remainingIds: ids.slice(0, 18),
+    drawnIds: [ids[18]],
+    currentCardId: ids[19],
+  }));
+  const controller = createGameController({
+    session: recording.session,
+    repository: { questions },
+    animations: createFakeAnimations().animations,
+    initialOrderMode: "random",
+  });
+
+  await controller.setOrderMode("gradual");
+
+  const state = recording.session.getState();
+  const upcoming = [...state.remainingIds].reverse().map((id) => level.get(id));
+  assert.deepEqual(upcoming, upcoming.toSorted((a, b) => a - b));
+  assert.deepEqual(state.remainingIds.toSorted((a, b) => a - b), ids.slice(0, 18));
+  assert.equal(state.currentCardId, ids[19]);
+  assert.equal(state.status, "cardBack");
+
+  const count = recording.actions.length;
+  await controller.setOrderMode("gradual");
+  await controller.setOrderMode("nonsense");
+  assert.equal(recording.actions.length, count);
+});
+
+test("a reload offers the unfinished round and continues it on the same card", async () => {
+  const localStorage = createMemoryStorage();
+  const click = async (harness, action) => {
+    harness.selectors.get(`[data-action="${action}"]`)
+      .dispatchEvent({ type: "click" });
+    await finishNewTimelines(harness);
+  };
+  const press = async (harness, key) => {
+    harness.selectors.get("[data-active-card-mount]").firstElementChild
+      .dispatchEvent({ type: "keydown", key, preventDefault() {} });
+    await finishNewTimelines(harness);
+  };
+  const progress = (harness) =>
+    harness.selectors.get("[data-progress-text]").textContent;
+  const label = (harness) =>
+    harness.selectors.get("[data-active-card-mount]").firstElementChild
+      .getAttribute("aria-label");
+  const startLabel = (harness) =>
+    harness.selectors.get("[data-start-label]").textContent;
+
+  const first = await createProductionHarness({ dom: { localStorage } });
+  assert.equal(startLabel(first), "開始對話");
+  await click(first, "start");
+  await click(first, "deck");
+  await press(first, "Enter");
+  await press(first, "ArrowLeft");
+  await press(first, "Enter");
+  const openQuestion = label(first);
+  first.cleanup();
+
+  const second = await createProductionHarness({ dom: { localStorage } });
+  assert.equal(startLabel(second), "繼續第 2 張");
+  assert.equal(
+    second.selectors.get('[data-action="start-new"]').hidden,
+    false,
+  );
+  await click(second, "start");
+  assert.equal(
+    second.selectors.get('[data-screen="table"]').dataset.status,
+    "cardBack",
+  );
+  assert.equal(progress(second), "第 2 / 20 張");
+  await press(second, "Enter");
+  assert.equal(label(second), openQuestion);
+  second.cleanup();
+
+  // 開始新的一輪 drops the saved round and starts from an undealt deck.
+  const third = await createProductionHarness({ dom: { localStorage } });
+  await click(third, "start-new");
+  assert.equal(
+    third.selectors.get('[data-screen="table"]').dataset.status,
+    "deckReady",
+  );
+  third.cleanup();
+
+  const fourth = await createProductionHarness({ dom: { localStorage } });
+  assert.equal(startLabel(fourth), "開始對話");
+  fourth.cleanup();
+});
+
+test("each deck deals its own questions, keeps its round and avoids repeats", async () => {
+  const localStorage = createMemoryStorage();
+  const harness = await createProductionHarness({
+    dom: { localStorage },
+  });
+  const decksOf = new Map(
+    LOCAL_QUESTIONS.map(({ question, decks }) => [question, decks]),
+  );
+  const table = harness.selectors.get('[data-screen="table"]');
+  const card = harness.selectors.get("[data-active-card-mount]").firstElementChild;
+  const startLabel = harness.selectors.get("[data-start-label]");
+  const click = async (action) => {
+    harness.selectors.get(`[data-action="${action}"]`)
+      .dispatchEvent({ type: "click" });
+    await finishNewTimelines(harness);
+  };
+  const press = async (key) => {
+    card.dispatchEvent({ type: "keydown", key, preventDefault() {} });
+    await finishNewTimelines(harness);
+  };
+  const choose = (value) => harness.selectors.get("[data-deck-picker]")
+    .dispatchEvent({ type: "change", target: { value } });
+  const readQuestion = () =>
+    card.getAttribute("aria-label").match(/^問題：(.+)。使用左右/)[1];
+  const playRound = async () => {
+    const seen = [];
+
+    for (let index = 0; index < 20; index += 1) {
+      await press("Enter");
+      seen.push(readQuestion());
+      await press("ArrowLeft");
+    }
+
+    assert.equal(table.dataset.status, "complete");
+    return seen;
+  };
+
+  assert.deepEqual(
+    harness.deckOptions.map(({ checked }) => checked),
+    [true, false, false],
+  );
+  choose("partner");
+  assert.deepEqual(
+    harness.deckOptions.map(({ checked }) => checked),
+    [false, true, false],
+  );
+
+  await click("start");
+  await click("deck");
+  const first = await playRound();
+  assert.ok(first.every((text) => decksOf.get(text).includes("partner")));
+
+  await click("play-again");
+  const second = await playRound();
+  assert.equal(new Set([...first, ...second]).size, 40, "no repeats in 40 cards");
+
+  // Leave the third round on an open card and look at another deck.
+  await click("play-again");
+  await press("Enter");
+  const open = readQuestion();
+  choose("friends");
+  assert.equal(harness.deckOptions[1].checked, true, "a dealt deck is fixed");
+  await click("secondary-menu");
+  await click("menu-change-deck");
+  assert.equal(table.dataset.status, "home");
+  assert.equal(startLabel.textContent, "繼續第 1 張");
+
+  choose("friends");
+  assert.equal(startLabel.textContent, "開始對話");
+  await click("start");
+  await click("deck");
+  await press("Enter");
+  assert.ok(decksOf.get(readQuestion()).includes("friends"));
+
+  await click("secondary-menu");
+  await click("menu-change-deck");
+  choose("partner");
+  assert.equal(startLabel.textContent, "繼續第 1 張");
+  await click("start");
+  await press("Enter");
+  assert.equal(readQuestion(), open);
+  harness.cleanup();
+  assert.equal(
+    harness.selectors.get("[data-deck-picker]").listenerCount("change"),
+    0,
+  );
+
+  const reloaded = await createProductionHarness({
+    dom: { localStorage },
+  });
+  assert.equal(reloaded.deckOptions[1].checked, true, "the choice is remembered");
+  reloaded.cleanup();
 });

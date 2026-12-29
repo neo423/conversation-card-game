@@ -419,16 +419,11 @@ test("Card CSS keeps tilt, flip, lift, and contact shadow on separate layers", a
 });
 
 test("Home product presentation cannot become a Tilt or motion runtime target", async () => {
-  const [homeSource, mainSource, homeCss] = await Promise.all([
-    readFile(projectUrl("src/ui/homeHero.js"), "utf8"),
+  const [mainSource, homeCss] = await Promise.all([
     readFile(projectUrl("src/main.js"), "utf8"),
     readFile(projectUrl("styles/home.css"), "utf8"),
   ]);
 
-  assert.doesNotMatch(
-    homeSource,
-    /createCardTilt|createCardGyroFloat|bindCardGestures|requestAnimationFrame|ticker/i,
-  );
   assert.doesNotMatch(
     mainSource,
     /querySelectorAll\(["']\.home-card-stack .*card-root/,

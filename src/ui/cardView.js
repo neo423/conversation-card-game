@@ -1,4 +1,5 @@
 import { CATEGORY_LABELS } from "../data/questionSchema.js";
+import { keepWordsTogether } from "./phraseBreaks.js";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const EDGE_NAMES = Object.freeze(["top", "right", "bottom", "left"]);
@@ -7,7 +8,6 @@ const STAR_COUNT = 5;
 const STAR_PATH =
   "M12 2.75l2.71 5.5 6.07.88-4.39 4.28 1.04 6.04L12 17.59l-5.43 2.86 1.04-6.04-4.39-4.28 6.07-.88L12 2.75Z";
 const REQUIRED_RENDER_REFS = Object.freeze([
-  "numberText",
   "categoryText",
   "questionText",
   "levelText",
@@ -131,9 +131,6 @@ function createQuestionFace(documentRef) {
   const metadata = createElement(documentRef, "div", [
     "card-question-face__metadata",
   ]);
-  const numberText = createElement(documentRef, "span", [
-    "card-question-face__number",
-  ]);
   const categoryText = createElement(documentRef, "span", [
     "card-question-face__category",
   ]);
@@ -172,7 +169,7 @@ function createQuestionFace(documentRef) {
     starsRoot.append(createDifficultyStar(documentRef));
   }
 
-  metadata.append(numberText, categoryText);
+  metadata.append(categoryText);
   difficulty.append(levelText, starsRoot, levelLabel);
   questionFace.append(
     metadata,
@@ -185,7 +182,6 @@ function createQuestionFace(documentRef) {
 
   return {
     questionFace,
-    numberText,
     categoryText,
     questionText,
     divider,
@@ -270,9 +266,8 @@ export function renderCard(elements, question) {
 
   const difficulty = createDifficultyModel(question.level);
 
-  elements.numberText.textContent = String(question.id).padStart(2, "0");
   elements.categoryText.textContent = CATEGORY_LABELS[question.category];
-  elements.questionText.textContent = question.question;
+  elements.questionText.textContent = keepWordsTogether(question.question);
   elements.levelText.textContent = difficulty.levelText;
   elements.levelLabel.textContent = difficulty.label;
   elements.guideText.textContent = GUIDE_TEXT;
@@ -306,7 +301,6 @@ export function renderCard(elements, question) {
  * @property {HTMLElement} back
  * @property {HTMLElement} questionFace
  * @property {readonly HTMLElement[]} edges
- * @property {HTMLElement} numberText
  * @property {HTMLElement} categoryText
  * @property {HTMLElement} questionText
  * @property {HTMLElement} divider
@@ -340,7 +334,6 @@ export function createCardPresentation({
   const back = createCardBack(documentRef);
   const {
     questionFace,
-    numberText,
     categoryText,
     questionText,
     divider,
@@ -377,7 +370,6 @@ export function createCardPresentation({
     back,
     questionFace,
     edges,
-    numberText,
     categoryText,
     questionText,
     divider,

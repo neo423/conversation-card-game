@@ -138,6 +138,11 @@ function createUiFixture() {
     secondaryMenuTrigger: documentRef.createElement("button"),
     secondaryMenu: createElement(),
     reshuffleMenuItem: documentRef.createElement("button"),
+    startLabel: createElement(),
+    deckOptions: ["family", "partner", "friends"].map((value) =>
+      Object.assign(documentRef.createElement("input"), { value })),
+    startNewButton: documentRef.createElement("button"),
+    skipButton: documentRef.createElement("button"),
     reloadButton: documentRef.createElement("button"),
     liveRegion: createElement(),
     completePanel: createElement(),
@@ -417,7 +422,7 @@ test("reduced motion converges to the correct depth without a fade", async () =>
   assert.ok(reduce, "expected the reduced-motion block");
   assert.match(
     reduce[1],
-    /\.table-deck__proxy\s*\{[^}]*transition:\s*none/s,
+    /\.table-deck__proxy,\s*\.game-table__deck-button\s*\{[^}]*transition:\s*none/s,
     "reduced motion must snap straight to the new layer count",
   );
 });

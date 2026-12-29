@@ -12,6 +12,9 @@ import { createFakeDocument } from "./helpers/fakeDom.mjs";
 
 const STAR_ACTIVE_CLASS = "card-question-face__star--active";
 
+// Rendered questions carry invisible word joiners; readers see the plain text.
+const visibleText = (element) => element.textContent.replaceAll("\u2060", "");
+
 function projectUrl(relativePath) {
   return new URL(`../${relativePath}`, import.meta.url);
 }
@@ -100,7 +103,6 @@ test("reuses renderCard for short questions and Level 1, 3, and 5 stars", () => 
       category: "everyday",
       level: 1,
       question: "今天哪件小事讓你微笑？",
-      expectedNumber: "01",
       expectedCategory: "日常",
     },
     {
@@ -108,7 +110,6 @@ test("reuses renderCard for short questions and Level 1, 3, and 5 stars", () => 
       category: "identity",
       level: 3,
       question: "你希望別人如何記得現在的你？",
-      expectedNumber: "07",
       expectedCategory: "自我",
     },
     {
@@ -116,7 +117,6 @@ test("reuses renderCard for short questions and Level 1, 3, and 5 stars", () => 
       category: "future",
       level: 5,
       question: "多年後回頭看，你希望今天的選擇留下什麼？",
-      expectedNumber: "20",
       expectedCategory: "未來",
     },
   ];
@@ -124,12 +124,11 @@ test("reuses renderCard for short questions and Level 1, 3, and 5 stars", () => 
   for (const question of cases) {
     renderCard(elements, question);
 
-    assert.equal(elements.numberText.textContent, question.expectedNumber);
     assert.equal(
       elements.categoryText.textContent,
       question.expectedCategory,
     );
-    assert.equal(elements.questionText.textContent, question.question);
+    assert.equal(visibleText(elements.questionText), question.question);
     assert.equal(elements.questionText.children.length, 0);
     assert.equal(elements.levelText.textContent, `Level ${question.level}`);
     assert.equal(
@@ -154,7 +153,7 @@ test("renders every validated local Question through the same mounted nodes", as
   for (const question of questions) {
     renderCard(elements, question);
 
-    assert.equal(elements.questionText.textContent, question.question);
+    assert.equal(visibleText(elements.questionText), question.question);
     assert.equal(countActiveStars(elements), question.level);
   }
 

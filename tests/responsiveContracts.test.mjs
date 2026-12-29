@@ -10,16 +10,15 @@ const VIEWPORTS = Object.freeze([
 ]);
 
 /*
- * Home Cards now use the 0.62 Home ratio, so the widths shrink while the
- * Hero keeps its approved heights: 300px at 390 (186 / 0.62) and 440px from
- * 768 upward (273 / 0.62). The 320 target stays bound by its dvh term and
- * therefore keeps the same Hero height it had at 3:4.
+ * The Hero box keeps its 0.62 ratio. The deck choice below it takes 52px, so
+ * the box is smaller than the v1 one (162, 186, 273, 273) wherever the
+ * screen would otherwise scroll before the Start button or the values.
  */
 const HOME_HERO_TARGETS = Object.freeze({
-  "320 × 568": Object.freeze({ value: 162, tolerance: 2 }),
-  "390 × 844": Object.freeze({ value: 186, tolerance: 2 }),
-  "768 × 1024": Object.freeze({ value: 273, tolerance: 0 }),
-  "1440 × 900": Object.freeze({ value: 273, tolerance: 0 }),
+  "320 × 568": Object.freeze({ value: 126.8, tolerance: 1 }),
+  "390 × 844": Object.freeze({ value: 168, tolerance: 1 }),
+  "768 × 1024": Object.freeze({ value: 254, tolerance: 1 }),
+  "1440 × 900": Object.freeze({ value: 245.5, tolerance: 1 }),
 });
 
 const GAMEPLAY_CARD_TARGETS = Object.freeze({
@@ -152,10 +151,18 @@ function resolveHomeHeroWidth(homeCss, viewport) {
     /@media\s*\(min-width:\s*480px\)\s*\{[\s\S]*?\.home-card-stack\s*\{([^}]*)\}/,
   );
 
-  assert.ok(narrow && wide, "Expected both Home Hero width breakpoints");
+  const tablet = homeCss.match(
+    /@media\s*\(min-width:\s*480px\)\s*and\s*\(max-width:\s*1023px\)\s*\{[\s\S]*?\.home-card-stack\s*\{([^}]*)\}/,
+  );
+
+  assert.ok(narrow && wide && tablet, "Expected every Home Hero width tier");
+
+  const tier = [narrow, tablet, wide][
+    [479, 1023, Infinity].findIndex((max) => viewport.width <= max)
+  ];
 
   return evaluateLength(
-    readDeclaration(viewport.width <= 479 ? narrow[1] : wide[1], "width"),
+    readDeclaration(tier[1], "width"),
     viewport,
   );
 }
@@ -218,13 +225,7 @@ test("Home Hero front Card meets the approved width at every target viewport", a
 
   assert.match(
     home,
-    // The Hero wrapper mirrors the Home Card ratio knob; gameplay keeps the
-    // shared token, asserted separately for the deck button below.
     /\.home-card-stack\s*\{[\s\S]*?aspect-ratio:\s*0\.62/,
-  );
-  assert.match(
-    home,
-    /\.home-card-stack\s*>\s*\.card-root\s*\{[^}]*--card-ratio:\s*0\.62/s,
   );
 });
 
@@ -502,4 +503,153 @@ test("compact-height rules keep Question copy readable", async () => {
 
   assert.match(home, /@media\s*\(max-height:\s*619px\)/);
   assert.match(home, /@media\s*\(max-width:\s*359px\)/);
+});
+
+test("a phone held sideways gets a landscape Card that fits with its hint", async () => {
+  const [table, controls, card] = await Promise.all([
+    readProjectFile("styles/table.css"),
+    readProjectFile("styles/controls.css"),
+    readProjectFile("styles/card.css"),
+  ]);
+  const query =
+    /@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*480px\)\s*\{([\s\S]*?)\n\}/;
+  const tableRule = table.match(query);
+  const controlsRule = controls.match(query);
+
+  assert.ok(tableRule && controlsRule, "Expected both short landscape rules");
+  assert.equal(readDeclaration(tableRule[1], "--card-ratio"), "7 / 4");
+  assert.equal(readDeclaration(tableRule[1], "--card-aspect-ratio"), "7 / 4");
+  assert.equal(
+    readDeclaration(tableRule[1], "--game-card-height"),
+    "calc(var(--game-card-width) * 4 / 7)",
+  );
+
+  // Both rules override wider ones by source order, so they must come last.
+  assert.ok(table.search(query) > table.lastIndexOf("(min-width: 768px)"));
+  assert.ok(controls.search(query) > controls.lastIndexOf("(min-width: 768px)"));
+
+  // 26px of Card travel plus the part of the pile that shows below the Card.
+  const hintGap = readDeclaration(tableRule[1], "--hint-flow-gap").match(
+    /^calc\(26px \+ \(var\(--game-card-width\) \* ([\d.]+)\)\)$/,
+  );
+  assert.ok(hintGap, "Expected a hint gap that follows the Card width");
+  const hintHeight = evaluateLength(
+    readDeclaration(controlsRule[1], "min-height"),
+    {},
+  );
+
+  for (const viewport of [
+    { label: "568 × 320", width: 568, height: 320 },
+    { label: "667 × 375", width: 667, height: 375 },
+    { label: "844 × 390", width: 844, height: 390 },
+    { label: "932 × 430", width: 932, height: 430 },
+  ]) {
+    const width = evaluateLength(
+      readDeclaration(tableRule[1], "--game-card-width"),
+      viewport,
+    );
+    const height = (width * 4) / 7;
+    const hintBottom =
+      resolveDeckAnchor(table, viewport) + height / 2
+      + 26 + width * Number(hintGap[1]) + hintHeight;
+
+    assert.ok(width >= 300, `${viewport.label} Card is only ${width}px wide`);
+    assert.ok(
+      hintBottom <= viewport.height,
+      `${viewport.label} hint ends at ${hintBottom}px`,
+    );
+  }
+
+  // The shared Card recomposes from its own shape, not from the viewport.
+  const landscapeCard = card.match(
+    /@container\s*\(orientation:\s*landscape\)\s*\{([\s\S]*?)\n\}/,
+  );
+
+  assert.ok(landscapeCard, "Expected the landscape Card composition");
+  assert.match(
+    landscapeCard[1],
+    /\.card-question-face__guide,\s*\.card-question-face__brand-mark\s*\{[^}]*display:\s*none/s,
+  );
+
+  for (const size of [
+    ...card.matchAll(/\.card-question-face__question\s*\{[^}]*?font-size:\s*([^;]+);/g),
+  ].map((match) => match[1])) {
+    assert.match(size, /cqw/);
+    assert.doesNotMatch(size, /vw/);
+  }
+});
+
+test("phase 2: short windows keep Start on screen and 先跳過 beside the Card", async () => {
+  const [home, table] = await Promise.all([
+    readProjectFile("styles/home.css"),
+    readProjectFile("styles/table.css"),
+  ]);
+
+  assert.match(
+    home,
+    /@media \(orientation: landscape\) and \(max-height: 600px\) \{\s*\.home-screen \{\s*grid-template-columns:/,
+  );
+  assert.match(
+    table,
+    /@media \(orientation: landscape\) and \(max-height: 640px\) \{\s*\.game-table__skip \{[^}]*50% \+ \(var\(--game-card-width\) \/ 2\)/,
+  );
+});
+
+test("phase 2: supporting text on the question face never drops below 12px", async () => {
+  const card = await readProjectFile("styles/card.css");
+
+  for (const name of ["category", "level", "guide"]) {
+    const rule = card.match(
+      new RegExp(`\\.card-question-face__${name} \\{[^}]*font-size:\\s*clamp\\(([\\d.]+)rem`),
+    );
+
+    assert.ok(rule, `Expected a clamped ${name} size`);
+    assert.ok(Number(rule[1]) >= 0.75, `${name} floor is ${rule[1]}rem`);
+  }
+});
+
+test("the deck is one rendered picture per orientation, repeated eight times", async () => {
+  const [html, table] = await Promise.all([
+    readProjectFile("index.html"),
+    readProjectFile("styles/table.css"),
+  ]);
+
+  assert.equal((html.match(/<span class="table-deck__slab"><\/span>/g) ?? []).length, 8);
+
+  let total = 0;
+  for (const name of [
+    "slab-portrait",
+    "slab-landscape",
+    "shadow-portrait",
+    "shadow-landscape",
+  ]) {
+    const file = await readFile(
+      new URL(`../assets/deck/${name}.webp`, import.meta.url),
+    );
+
+    assert.equal(file.toString("latin1", 8, 12), "WEBP");
+    assert.ok(table.includes(`url("../assets/deck/${name}.webp")`), name);
+    total += file.length;
+  }
+  assert.ok(total <= 120_000, `deck pictures weigh ${total} bytes`);
+
+  // Home hides the deck, so its picture must be requested ahead of time.
+  for (const name of ["slab-portrait", "slab-landscape"]) {
+    assert.match(
+      html,
+      new RegExp(`<link\\s+rel="preload"\\s+as="image"[^>]*${name}\\.webp`),
+    );
+  }
+});
+
+test("a thinning pile sinks by the height that left and stays on the table", async () => {
+  const table = await readProjectFile("styles/table.css");
+  const sink = [...table.matchAll(
+    /\[data-deck-depth="(\d)"\] \{\s*--deck-sink: ([\d.]+)px;/g,
+  )].map(([, depth, value]) => [Number(depth), Number(value)]);
+
+  assert.equal(sink.length, 8);
+  for (const [depth, value] of sink) {
+    assert.ok(Math.abs(value - (8 - depth) * 4.3) < 0.001);
+  }
 });

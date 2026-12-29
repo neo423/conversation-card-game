@@ -285,10 +285,15 @@ function createBoundAnimationContext({
   });
 
   const shuffle = createBoundOperation({
-    run: select(
-      () => shuffleDeck({ gsap, stackCards: dom.stackCards }),
-      () => shuffleDeckReduced({ gsap, stackCards: dom.stackCards }),
-    ),
+    run(options = {}) {
+      return isReduced()
+        ? shuffleDeckReduced({ gsap, stackCards: dom.stackCards })
+        : shuffleDeck({
+          gsap,
+          stackCards: dom.stackCards,
+          quick: options.quick === true,
+        });
+    },
     finish() {
       stopStageTweens({ gsap, stage: "shuffle", dom, card });
       applyStackEndState({ gsap, stackCards: dom.stackCards });

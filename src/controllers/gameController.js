@@ -3,10 +3,16 @@ import {
   canDraw,
   canEnterTable,
   canRestart,
+  canReturnHome,
   canReveal,
   canShuffle,
+  canSkip,
 } from "../state/selectors.js";
-import { shuffleIds } from "../state/shuffle.js";
+import {
+  ORDER_GRADUAL,
+  createQuestionOrder,
+  isOrderMode,
+} from "../state/questionOrder.js";
 
 function getErrorMessage(error) {
   if (error instanceof Error && error.message.trim() !== "") {
@@ -25,8 +31,12 @@ export function createGameController({
   repository,
   animations,
   rng = Math.random,
+  initialOrderMode = ORDER_GRADUAL,
+  dealQuestions = () => repository.questions,
 }) {
   let operationPending = false;
+  let shufflePlaying = false;
+  let orderMode = initialOrderMode;
 
   async function dispatchFailure(error) {
     try {
@@ -77,8 +87,25 @@ export function createGameController({
   }
 
   function getShuffledOrder() {
-    const questionIds = repository.questions.map(({ id }) => id);
-    return shuffleIds(questionIds, rng);
+    return createQuestionOrder(dealQuestions(), orderMode, rng);
+  }
+
+  async function playShuffle(options) {
+    shufflePlaying = true;
+
+    try {
+      await playAnimation("shuffle", () => animations.shuffleDeck(options));
+    } finally {
+      shufflePlaying = false;
+    }
+  }
+
+  async function dealTopCard() {
+    const cardId = session.getState().remainingIds.at(-1);
+
+    await session.dispatch({ type: "DRAW_STARTED" });
+    await playAnimation("draw", () => animations.drawCard());
+    await session.dispatch({ type: "DRAW_COMPLETED", cardId });
   }
 
   function enterTable() {
@@ -89,29 +116,38 @@ export function createGameController({
     });
   }
 
+  /** Reopen a saved round: same deck, straight to its next card. */
+  function resume({ order, drawnIds }) {
+    return runIfAllowed(canEnterTable, async () => {
+      await session.dispatch({ type: "ENTER_TABLE_STARTED" });
+      await playAnimation("enter", () => animations.enterDeck());
+      await session.dispatch({ type: "ROUND_RESUMED", order, drawnIds });
+      await dealTopCard();
+    });
+  }
+
   function shuffle() {
     return runIfAllowed(canShuffle, async () => {
       await session.dispatch({ type: "SHUFFLE_STARTED" });
       const order = getShuffledOrder();
-      await playAnimation("shuffle", () => animations.shuffleDeck());
+      await playShuffle();
       await session.dispatch({
         type: "SHUFFLE_COMPLETED",
         order,
       });
+      await dealTopCard();
     });
   }
 
-  function draw() {
-    return runIfAllowed(canDraw, async (snapshot) => {
-      const cardId = snapshot.remainingIds.at(-1);
+  /** Jump to the end of a running shuffle; the deal follows as usual. */
+  function skipShuffle() {
+    if (shufflePlaying) {
+      animations.finishImmediately("shuffle");
+    }
+  }
 
-      await session.dispatch({ type: "DRAW_STARTED" });
-      await playAnimation("draw", () => animations.drawCard());
-      await session.dispatch({
-        type: "DRAW_COMPLETED",
-        cardId,
-      });
-    });
+  function draw() {
+    return runIfAllowed(canDraw, dealTopCard);
   }
 
   function reveal() {
@@ -154,6 +190,45 @@ export function createGameController({
     });
   }
 
+  /** Put the open card at the bottom of the deck and deal the next one. */
+  function skip() {
+    return runIfAllowed(canSkip, async () => {
+      await session.dispatch({
+        type: "DISCARD_STARTED",
+        direction: "left",
+        source: "button",
+      });
+      await playAnimation("discard", () => animations.discardCard("left"));
+      await playAnimation(
+        "draw",
+        () => animations.drawCard({ replacement: true }),
+      );
+      await session.dispatch({ type: "SKIP_COMPLETED" });
+    });
+  }
+
+  /** Applies to the cards still in the deck at once, not just next round. */
+  function setOrderMode(mode) {
+    if (!isOrderMode(mode) || mode === orderMode) {
+      return Promise.resolve();
+    }
+
+    orderMode = mode;
+
+    return runIfAllowed(
+      (state) => state.remainingIds.length > 1,
+      async (snapshot) => {
+        const remaining = repository.questions.filter(({ id }) =>
+          snapshot.remainingIds.includes(id));
+
+        await session.dispatch({
+          type: "REMAINING_REORDERED",
+          order: createQuestionOrder(remaining, orderMode, rng),
+        });
+      },
+    );
+  }
+
   function restart() {
     return runIfAllowed(canRestart, async (snapshot) => {
       const hadCurrentCard = snapshot.currentCardId !== null;
@@ -165,20 +240,36 @@ export function createGameController({
         await playAnimation("reset", () => animations.resetDeck());
       }
 
-      await playAnimation("shuffle", () => animations.shuffleDeck());
+      await playShuffle({ quick: true });
       await session.dispatch({
         type: "RESTART_COMPLETED",
         order,
       });
+      await dealTopCard();
+    });
+  }
+
+  function returnHome() {
+    return runIfAllowed(canReturnHome, async (snapshot) => {
+      if (snapshot.currentCardId !== null) {
+        await playAnimation("reset", () => animations.resetDeck());
+      }
+
+      await session.dispatch({ type: "RETURN_HOME" });
     });
   }
 
   return Object.freeze({
     enterTable,
+    resume,
     shuffle,
+    skipShuffle,
     draw,
     reveal,
     discard,
+    skip,
+    setOrderMode,
     restart,
+    returnHome,
   });
 }

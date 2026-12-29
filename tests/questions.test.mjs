@@ -5,6 +5,8 @@ import test from "node:test";
 import {
   CATEGORIES,
   CATEGORY_LABELS,
+  DECKS,
+  ROUND_SIZE,
   validateQuestions,
 } from "../src/data/questionSchema.js";
 import { loadQuestions } from "../src/data/questionRepository.js";
@@ -22,6 +24,7 @@ const EXPECTED_CATEGORIES = [
 function createValidQuestions() {
   return Array.from({ length: 20 }, (_, index) => ({
     id: index + 1,
+    decks: ["family", "partner", "friends"],
     category: EXPECTED_CATEGORIES[index % EXPECTED_CATEGORIES.length],
     level: Math.floor(index / 4) + 1,
     question: `這是一個足夠長度的第${index + 1}個測試問題，適合驗證嗎？`,
@@ -53,28 +56,69 @@ test("exports the locked category enum and labels", () => {
   assert.ok(Object.isFrozen(CATEGORY_LABELS));
 });
 
-test("validates the approved 20-question JSON dataset", async () => {
+test("validates the 100-question dataset and its three decks", async () => {
   const source = await readFile(QUESTIONS_PATH, "utf8");
   const input = JSON.parse(source);
   const questions = validateQuestions(input);
-  const levelCounts = [1, 2, 3, 4, 5].map(
-    (level) => questions.filter((question) => question.level === level).length,
-  );
 
-  assert.equal(questions.length, 20);
-  assert.equal(new Set(questions.map(({ id }) => id)).size, 20);
-  assert.deepEqual(levelCounts, [4, 4, 4, 4, 4]);
-  assert.deepEqual(
-    [...new Set(questions.map(({ category }) => category))].sort(),
-    [...EXPECTED_CATEGORIES].sort(),
-  );
+  assert.equal(questions.length, 100);
+  assert.equal(new Set(questions.map(({ id }) => id)).size, 100);
+  assert.equal(new Set(questions.map(({ question }) => question)).size, 100);
+  assert.deepEqual(DECKS.map(({ label }) => label), ["家人", "伴侶", "朋友"]);
+  assert.equal(ROUND_SIZE, 20);
+
+  for (const { id: deck } of DECKS) {
+    const cards = questions.filter(({ decks }) => decks.includes(deck));
+
+    assert.deepEqual(
+      [1, 2, 3, 4, 5].map((level) =>
+        cards.filter((card) => card.level === level).length),
+      [10, 10, 10, 10, 10],
+      deck,
+    );
+    assert.deepEqual(
+      [...new Set(cards.map(({ category }) => category))].sort(),
+      [...EXPECTED_CATEGORIES].sort(),
+      deck,
+    );
+  }
+
+  // A question written for one audience must not leak into another deck.
+  for (const { decks, question } of questions) {
+    if (/約會|感情裡|喜歡上我|被愛/.test(question)) {
+      assert.deepEqual(decks, ["partner"], question);
+    }
+    if (/我們家|全家/.test(question)) {
+      assert.deepEqual(decks, ["family"], question);
+    }
+  }
   assert.ok(Object.isFrozen(questions));
   assert.ok(questions.every(Object.isFrozen));
 });
 
-test("rejects a non-array root and a dataset that is not 20 questions", () => {
+test("rejects a non-array root and a deck that cannot deal a full round", () => {
   assertValidationError({}, "questions");
-  assertValidationError(createValidQuestions().slice(0, 19), "questions");
+  assertValidationError(createValidQuestions().slice(0, 19), "deck family");
+
+  const thinDeck = createValidQuestions();
+  thinDeck[0].decks = ["family", "friends"];
+  assertValidationError(thinDeck, "deck partner");
+
+  const larger = [...createValidQuestions(), {
+    ...createValidQuestions()[0],
+    id: 21,
+    decks: ["friends"],
+  }];
+  assert.equal(validateQuestions(larger).length, 21);
+});
+
+test("rejects missing, empty, repeated and unknown decks", () => {
+  for (const decks of [undefined, [], "family", ["family", "family"], ["work"]]) {
+    const questions = createValidQuestions();
+
+    questions[0].decks = decks;
+    assertValidationError(questions, "decks");
+  }
 });
 
 test("rejects missing, duplicate, non-integer, and non-positive ids", () => {
@@ -218,6 +262,8 @@ test("loads a frozen repository and resolves known ids", async () => {
   assert.equal(repository.byId.size, 20);
   assert.equal(repository.byId.set, undefined);
   assert.equal(repository.getById(7).id, 7);
+  assert.equal(repository.getDeck("friends").length, 20);
+  assert.equal(repository.getDeck("unknown").length, 0);
   assert.equal(repository.byId.get(7), repository.getById(7));
 });
 

@@ -40,10 +40,13 @@ function createFixture({ status = "complete" } = {}) {
   const trigger = createElement();
   const menu = createElement({ hidden: true });
   const reshuffleMenuItem = createElement();
+  const orderMenuItem = createElement();
+  const changeDeckMenuItem = createElement();
   const reloadButton = createElement();
   const outside = createElement();
   const listeners = [];
-  let state = { status };
+  let state = { status, drawnIds: [] };
+  let orderMode = "gradual";
 
   const controllerCalls = [];
   const controller = {};
@@ -55,6 +58,7 @@ function createFixture({ status = "complete" } = {}) {
     "reveal",
     "discard",
     "restart",
+    "returnHome",
   ]) {
     controller[method] = (...args) => {
       controllerCalls.push({ method, args });
@@ -83,14 +87,27 @@ function createFixture({ status = "complete" } = {}) {
 
   return {
     documentRef,
-    elements: { trigger, menu, reshuffleMenuItem, reloadButton },
+    elements: {
+      trigger,
+      menu,
+      reshuffleMenuItem,
+      orderMenuItem,
+      changeDeckMenuItem,
+      reloadButton,
+    },
+    orderPreference: {
+      get: () => orderMode,
+      set(mode) {
+        orderMode = mode;
+      },
+    },
     outside,
     controller,
     controllerCalls,
     session,
     subscriberCount: () => listeners.length,
-    setStatus(next) {
-      state = { status: next };
+    setStatus(next, drawnIds = []) {
+      state = { status: next, drawnIds };
       for (const listener of [...listeners]) {
         listener(state);
       }
@@ -107,7 +124,10 @@ function bind(fixture, overrides = {}) {
       secondaryMenuTrigger: fixture.elements.trigger,
       secondaryMenu: fixture.elements.menu,
       reshuffleMenuItem: fixture.elements.reshuffleMenuItem,
+      orderMenuItem: fixture.elements.orderMenuItem,
+      changeDeckMenuItem: fixture.elements.changeDeckMenuItem,
     },
+    orderPreference: fixture.orderPreference,
     documentRef: fixture.documentRef,
     session: fixture.session,
     controller: fixture.controller,
@@ -125,9 +145,10 @@ test("binding validates its production dependencies", () => {
   );
   assert.throws(() => bind(fixture, { controller: {} }), TypeError);
   assert.throws(() => bind(fixture, { session: {} }), TypeError);
+  assert.throws(() => bind(fixture, { orderPreference: {} }), TypeError);
 });
 
-test("the trigger opens and closes a single-item v1 menu", () => {
+test("the trigger opens and closes the menu", () => {
   const fixture = createFixture();
   const cleanup = bind(fixture);
   const { trigger, menu } = fixture.elements;
@@ -163,6 +184,79 @@ test("selecting reshuffle closes the menu and calls only restart", () => {
   assert.equal(trigger.getAttribute("aria-expanded"), "false");
 
   cleanup();
+});
+
+test("reshuffle asks once more when the round has progress", () => {
+  const fixture = createFixture();
+  const cleanup = bind(fixture);
+  const { trigger, menu, reshuffleMenuItem } = fixture.elements;
+  const click = (element, detail = 1) =>
+    element.dispatchEvent({ type: "click", detail });
+
+  fixture.setStatus("cardBack", [1, 2]);
+  click(trigger);
+  assert.equal(reshuffleMenuItem.textContent, "重新洗牌");
+
+  click(reshuffleMenuItem);
+  assert.equal(fixture.count("restart"), 0);
+  assert.equal(menu.hidden, false);
+  assert.match(reshuffleMenuItem.textContent, /確定/);
+
+  click(reshuffleMenuItem, 2);
+  assert.equal(fixture.count("restart"), 0, "a double click must not confirm");
+
+  // Closing withdraws the question.
+  click(trigger);
+  click(trigger);
+  assert.equal(reshuffleMenuItem.textContent, "重新洗牌");
+
+  click(reshuffleMenuItem);
+  click(reshuffleMenuItem);
+  assert.equal(fixture.count("restart"), 1);
+  assert.equal(menu.hidden, true);
+
+  cleanup();
+});
+
+test("the order item toggles the preference and stays open to show it", () => {
+  const fixture = createFixture();
+  const cleanup = bind(fixture);
+  const { trigger, menu, orderMenuItem } = fixture.elements;
+
+  trigger.dispatchEvent({ type: "click" });
+  assert.equal(orderMenuItem.getAttribute("aria-checked"), "false");
+
+  orderMenuItem.dispatchEvent({ type: "click" });
+  assert.equal(fixture.orderPreference.get(), "random");
+  assert.equal(orderMenuItem.getAttribute("aria-checked"), "true");
+  assert.equal(menu.hidden, false);
+
+  orderMenuItem.dispatchEvent({ type: "click" });
+  assert.equal(fixture.orderPreference.get(), "gradual");
+
+  cleanup();
+  assert.equal(orderMenuItem.totalListenerCount(), 0);
+});
+
+test("changing the deck closes the menu and goes Home", () => {
+  const fixture = createFixture();
+  const cleanup = bind(fixture);
+  const { trigger, menu, changeDeckMenuItem } = fixture.elements;
+
+  changeDeckMenuItem.dispatchEvent({ type: "click" });
+  assert.equal(fixture.count("returnHome"), 0, "a closed menu does nothing");
+
+  fixture.setStatus("cardFront", [1, 2]);
+  trigger.dispatchEvent({ type: "click" });
+  changeDeckMenuItem.dispatchEvent({ type: "click" });
+  assert.equal(menu.hidden, true);
+  assert.deepEqual(
+    fixture.controllerCalls.map(({ method }) => method),
+    ["returnHome"],
+  );
+
+  cleanup();
+  assert.equal(changeDeckMenuItem.totalListenerCount(), 0);
 });
 
 test("the menu stays closed while an animation lock is active", () => {
@@ -320,9 +414,12 @@ test("production markup exposes only the approved v1 secondary actions", async (
   assert.match(mount, /aria-haspopup="menu"/);
   assert.match(mount, /aria-expanded="false"/);
   assert.match(mount, /role="menu"/);
-  assert.equal((mount.match(/role="menuitem"/g) ?? []).length, 1);
+  assert.equal((mount.match(/role="menuitem"/g) ?? []).length, 2);
+  assert.equal((mount.match(/role="menuitemcheckbox"/g) ?? []).length, 1);
+  assert.match(mount, />\s*完全隨機出題\s*</);
   assert.equal((mount.match(/data-action="menu-reshuffle"/g) ?? []).length, 1);
   assert.match(mount, />\s*重新洗牌\s*</);
+  assert.match(mount, />\s*換牌組\s*</);
   assert.doesNotMatch(mount, /disabled/);
   assert.doesNotMatch(mount, /重新開始|回首頁/);
   assert.doesNotMatch(html, /data-action="reshuffle"|reshuffleButton/);

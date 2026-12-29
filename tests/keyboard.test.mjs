@@ -214,6 +214,10 @@ test("production never adds a hidden keyboard fallback control", async () => {
   );
 
   assert.doesNotMatch(html, /data-action="(?:next|previous|flip|reveal)"/);
-  assert.doesNotMatch(html, /<button[^>]*hidden/);
+  // 開始新的一輪 and 先跳過 are real controls that wait for their state.
+  const alwaysOn = html
+    .match(/<button[^>]*>/g)
+    .filter((tag) => !/data-action="(?:start-new|skip)"/.test(tag));
+  assert.ok(alwaysOn.every((tag) => !/\shidden/.test(tag)));
   assert.doesNotMatch(html, /class="visually-hidden"[^>]*>\s*<button/);
 });

@@ -298,14 +298,15 @@ test("C: the decorative ornaments exist and stay outside the accessibility tree"
     /\.home-cta__label::before,\s*\.home-cta__label::after\s*\{[^}]*clip-path:\s*polygon/s,
   );
 
-  // Scroll hint.
-  assert.match(home, /class="home-scroll-hint"[^>]*aria-hidden="true"/);
-  assert.match(css, /\.home-scroll-hint\s*\{/);
+  // The reference's scroll chevron is deliberately absent: Home fits one
+  // screen on current phones, so it promised a scroll that did not exist and
+  // covered the value column on shorter ones.
+  assert.doesNotMatch(home, /home-scroll-hint/);
+  assert.doesNotMatch(css, /home-scroll-hint/);
 
   // Nothing decorative may be focusable or interactive.
   for (const marker of [
     "home-brand__rule",
-    "home-scroll-hint",
   ]) {
     const tag = home.match(new RegExp(`<([a-z0-9]+)[^>]*class="${marker}"[^>]*>`));
 
@@ -313,7 +314,7 @@ test("C: the decorative ornaments exist and stay outside the accessibility tree"
     assert.equal(tag[1], "span", `${marker} must be a decorative span`);
   }
 
-  assert.equal((home.match(/<button\b/g) ?? []).length, 1);
+  assert.equal((home.match(/<button\b/g) ?? []).length, 2);
   assert.doesNotMatch(home, /tabindex=/);
 });
 
@@ -351,58 +352,6 @@ test("D: the value column uses the reference copy and decorative icons", async (
   assert.equal(icons.length, 3);
 });
 
-test("E: the Hero gains a decorative deck depth layer behind the shared Cards", async () => {
-  const [css, html, heroSource] = await Promise.all([
-    readProjectFile("styles/home.css"),
-    readProjectFile("index.html"),
-    readProjectFile("src/ui/homeHero.js"),
-  ]);
-  const depth = readRule(css, ".home-card-stack::before");
-
-  assert.match(depth, /repeating-linear-gradient\(/);
-  assert.match(depth, /pointer-events:\s*none/);
-  assert.match(depth, /content:\s*""/);
-  assert.match(depth, /z-index:\s*0/);
-
-  // The layer must reach past the rotated front Card so real card edges show.
-  const inset = readDeclaration(depth, "inset").split(/\s+/);
-
-  assert.equal(inset.length, 4, "expected a four-value inset");
-  assert.ok(
-    Number.parseFloat(inset[1]) <= -10,
-    `depth layer must extend past the Card, got inset-inline-end ${inset[1]}`,
-  );
-  assert.ok(
-    Number.parseFloat(inset[3]) >= 8,
-    "depth layer must start behind the Card, not beside it",
-  );
-
-  // The depth layer must sit behind every shared Card.
-  for (const position of ["left", "right", "front"]) {
-    const rule = readRule(css, `.home-card-stack > [data-stack-position="${position}"]`);
-    const zIndex = Number(readDeclaration(rule, "z-index"));
-
-    assert.ok(zIndex >= 1, `${position} card must stay above the depth layer`);
-  }
-
-  // The Hero still mounts exactly three shared Cards and no extra DOM.
-  assert.equal(
-    (heroSource.match(/STACK_POSITIONS/g) ?? []).length >= 1,
-    true,
-  );
-  assert.match(
-    heroSource,
-    /\["left",\s*"right",\s*"front"\]/,
-    "the shared Card contract stays at three decorative Cards",
-  );
-  assert.match(
-    html,
-    /<div\s+class="home-card-stack"\s+data-home-hero\s*><\/div>/,
-    "the Hero mount stays empty in markup",
-  );
-  assert.doesNotMatch(heroSource, /cardGyroFloat|cardTilt|gesture|scheduler|addEventListener/i);
-});
-
 test("F: the Card exposes one geometry knob whose default keeps gameplay 3:4", async () => {
   const card = await readProjectFile("styles/card.css");
   const root = readRule(card, ".card-root");
@@ -413,7 +362,7 @@ test("F: the Card exposes one geometry knob whose default keeps gameplay 3:4", a
   );
 });
 
-test("F: only Home may set a Card custom property, and only --card-ratio", async () => {
+test("F: only the short landscape Table may set --card-ratio", async () => {
   const [home, table, controls, environment, motion, tabletop] =
     await Promise.all([
       readProjectFile("styles/home.css"),
@@ -427,15 +376,19 @@ test("F: only Home may set a Card custom property, and only --card-ratio", async
   const declaredCardVars = (source) =>
     [...source.matchAll(/(--card-[a-z0-9-]+)\s*:/g)].map((m) => m[1]);
 
-  // Home's allowlist. Adding a knob must update this list on purpose.
-  assert.deepEqual(
-    [...new Set(declaredCardVars(home))].toSorted(),
-    ["--card-ratio"],
-  );
+  // Home shows a picture, so it has no Card to configure.
+  assert.deepEqual(declaredCardVars(home), []);
 
-  // Gameplay and every shared surface must run the Card defaults untouched.
+  // Gameplay keeps 3:4 everywhere except a phone held sideways.
+  const [tableDefault, tableShortLandscape] = table.split(
+    /@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*480px\)/,
+  );
+  assert.ok(tableShortLandscape, "Expected the short landscape Table rule");
+  assert.match(tableShortLandscape, /--card-ratio:\s*7 \/ 4;/);
+
+  // Every other surface must run the Card defaults untouched.
   for (const [name, source] of [
-    ["table.css", table],
+    ["table.css", tableDefault],
     ["controls.css", controls],
     ["environment.css", environment],
     ["motion.css", motion],
@@ -484,7 +437,6 @@ test("F: the shared card back carries the reference ornaments", async () => {
 
   // Central gold ring.
   assert.match(view, /card-back__ring/);
-  assert.match(html, /card-back__ring/);
   const ring = readRule(card, ".card-back__ring");
   assert.match(ring, /border-radius:\s*50%/);
   assert.match(ring, /pointer-events:\s*none/);

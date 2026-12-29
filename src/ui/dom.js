@@ -1,7 +1,12 @@
+import { DECKS } from "../data/questionSchema.js";
+
 const REQUIRED_SELECTORS = Object.freeze({
   homeScreen: '[data-screen="home"]',
   tableScreen: '[data-screen="table"]',
   startButton: '[data-action="start"]',
+  startLabel: "[data-start-label]",
+  deckPicker: "[data-deck-picker]",
+  startNewButton: '[data-action="start-new"]',
   deckButton: '[data-action="deck"]',
   deckMount: "[data-deck-mount]",
   activeCardMount: "[data-active-card-mount]",
@@ -14,11 +19,16 @@ const REQUIRED_SELECTORS = Object.freeze({
   secondaryMenuTrigger: '[data-action="secondary-menu"]',
   secondaryMenu: "[data-secondary-menu]",
   reshuffleMenuItem: '[data-action="menu-reshuffle"]',
+  orderMenuItem: '[data-action="menu-order"]',
+  changeDeckMenuItem: '[data-action="menu-change-deck"]',
+  skipButton: '[data-action="skip"]',
   reloadButton: '[data-action="reload"]',
   liveRegion: "[data-game-live-region]",
   completePanel: "[data-complete-panel]",
   completeText: "[data-complete-text]",
   completeHint: "[data-complete-hint]",
+  playAgainButton: '[data-action="play-again"]',
+  returnHomeButton: '[data-action="return-home"]',
   errorPanel: "[data-error-panel]",
   errorText: "[data-error-text]",
   homeBrand: "[data-home-brand-group]",
@@ -47,6 +57,8 @@ function requireElement(documentRef, selector) {
  *   homeScreen: HTMLElement,
  *   tableScreen: HTMLElement,
  *   startButton: HTMLButtonElement,
+ *   deckPicker: HTMLElement,
+ *   deckOptions: readonly HTMLInputElement[],
  *   deckButton: HTMLButtonElement,
  *   deckMount: HTMLElement,
  *   stackCards: readonly HTMLElement[],
@@ -65,6 +77,8 @@ function requireElement(documentRef, selector) {
  *   completePanel: HTMLElement,
  *   completeText: HTMLElement,
  *   completeHint: HTMLElement,
+ *   playAgainButton: HTMLButtonElement,
+ *   returnHomeButton: HTMLButtonElement,
  *   errorPanel: HTMLElement,
  *   errorText: HTMLElement,
  *   homeBrand: HTMLElement,
@@ -90,8 +104,17 @@ export function getDom(documentRef = document) {
     throw new Error("Expected exactly 8 deck proxy cards.");
   }
 
+  const deckOptions = Array.from(
+    documentRef.querySelectorAll("[data-deck-option]"),
+  );
+
+  if (deckOptions.length !== DECKS.length) {
+    throw new Error(`Expected exactly ${DECKS.length} deck options.`);
+  }
+
   return Object.freeze({
     ...elements,
+    deckOptions: Object.freeze(deckOptions),
     stackCards: Object.freeze(stackCards),
   });
 }

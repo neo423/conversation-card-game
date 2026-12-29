@@ -17,25 +17,121 @@
       }
     }
   },
+  "rebaselinedPhase1": {
+    "at": "2026-12-29",
+    "reason": "Optimization phase 1, approved by the owner: landscape Card layout and container-relative question type (card.css), word-safe question wrapping (cardView.js), and the finished round's way back Home (gameReducer.js, selectors.js, gameController.js). The other 14 entries were verified unchanged.",
+    "files": {
+      "src/state/gameReducer.js": {
+        "previous": "52cdb0896a739d1fc7a49082692ec72a1c601f1675a4674f16e266635311307b",
+        "current": "805a61e85743693db9b3941a4fe68a41663ca9c6f530d55577fc4194cffe3764"
+      },
+      "src/state/selectors.js": {
+        "previous": "0a89fe6903024c75c41cef6d132bb857699a8cd48638bacb9d9ec3ea8d6fcd11",
+        "current": "45b41496f0d2e1a51001d134c85b0e920511b55ab286800e68f587b716e76cd1"
+      },
+      "src/controllers/gameController.js": {
+        "previous": "7c1f87b5694fc8b53b50a43e02be25883eaaec0a299be4e7fd1a0f5b8aaeb897",
+        "current": "55ef86d229c8e9774c18ecf19dbaf2b05a9a2ff67be7983dcfa1b68978213bbd"
+      },
+      "src/ui/cardView.js": {
+        "previous": "2fc1198e76df7bf0eca9f47288ef6dfb83d469de19723a17790579cb7a3c3648",
+        "current": "6f7f3286f8c51a46d6339f90a5a0f03f5dc7228a7ff734197b40988b230da04b"
+      },
+      "styles/card.css": {
+        "previous": "d9eee710672b84c8265344f2dbc78939fa930ddd9ee51a6517708f08576009db",
+        "current": "616e262240a30f62da813ee084797bd5a37f2b5002029f4d57f0622363f720b8"
+      }
+    }
+  },
+  "rebaselinedPhase2": {
+    "at": "2026-12-29",
+    "reason": "Optimization phase 2, approved by the owner, plus the owner's request to fix the flat-looking deck and the stutter: saved rounds, light-to-deep order and skip (gameReducer.js, selectors.js, gameController.js), number pill removed (cardView.js), larger support text and a flat deck variant (card.css), and per-frame style reads removed from the idle float (cardGyroFloat.js). The other 13 entries were verified unchanged.",
+    "files": {
+      "src/state/gameReducer.js": {
+        "previous": "805a61e85743693db9b3941a4fe68a41663ca9c6f530d55577fc4194cffe3764",
+        "current": "88adbea0a540051202d57def73ebe961c5dd30c45fd6ae3a153ec387f5f2e8cf"
+      },
+      "src/state/selectors.js": {
+        "previous": "45b41496f0d2e1a51001d134c85b0e920511b55ab286800e68f587b716e76cd1",
+        "current": "873e653f1ccae54f78a6142bb477b8043d2ab21b8fb01b1a4a42a48d5c3ff3d5"
+      },
+      "src/controllers/gameController.js": {
+        "previous": "55ef86d229c8e9774c18ecf19dbaf2b05a9a2ff67be7983dcfa1b68978213bbd",
+        "current": "c308095ebd455500e041fe39c6f0f128a9e31d53b67cc49901b83ea47602b99b"
+      },
+      "src/ui/cardView.js": {
+        "previous": "6f7f3286f8c51a46d6339f90a5a0f03f5dc7228a7ff734197b40988b230da04b",
+        "current": "06271fad86c6f0b2d56a1ebe92fc80dd9cf945351483e3b8ccd1aca1943db54b"
+      },
+      "src/animations/cardGyroFloat.js": {
+        "previous": "d5bc3c73a833d5d27b95957607e02d2d5c2e9b9c428ffaf93ca9edd13463c770",
+        "current": "612e77f8c7abdf5e861ab591e6213b5baa41a7f80ec739b9bbade578bca288a9"
+      },
+      "styles/card.css": {
+        "previous": "616e262240a30f62da813ee084797bd5a37f2b5002029f4d57f0622363f720b8",
+        "current": "8ecf1bded82a4717ccb6fac1bef8db73cf7b285a2c0828a8b4612c2175f4e8a9"
+      }
+    }
+  },
+  "rebaselinedRenderedDeck": {
+    "at": "2026-12-29",
+    "reason": "The owner asked for a deck with real depth. The pile now shows a rendered 3D picture, so the unused flat Card variant was removed from card.css. The Card in play is unchanged. The other 18 entries were verified unchanged.",
+    "files": {
+      "styles/card.css": {
+        "previous": "8ecf1bded82a4717ccb6fac1bef8db73cf7b285a2c0828a8b4612c2175f4e8a9",
+        "current": "0114e7f3b5ca2e87c187af2d61860faed3284d7ff9f04fc9f59dc765117dfe4d"
+      }
+    }
+  },
+  "rebaselinedPhase3": {
+    "at": "2026-12-29",
+    "reason": "Phase 3, requested by the owner: 100 questions in three decks. The schema checks every deck instead of a fixed 20 items, rounds deal unopened questions first, and going Home is allowed from any settled table so the deck can be changed.",
+    "files": {
+      "data/questions.json": {
+        "previous": "0b9d63b50016da7e51ec44617883fcd325f06007b52b22191d789d76e100727d",
+        "current": "a552acff8422b5f104065b02e4156d042a04c567db6c74d8d65419d3801b7cd2"
+      },
+      "src/data/questionSchema.js": {
+        "previous": "6e4725599f69bbf9e81b9e79ee5483d8db3e6b8cf61e25a00704d68d31be5251",
+        "current": "e39cb80c5dc2c86223276b20530fb791c0be81234eb92d5135db069b2bab4d11"
+      },
+      "src/data/questionRepository.js": {
+        "previous": "51c9dd4c4741cfe3973396fe84056ad298e1cce4f1c2cff8271c5b75e8540081",
+        "current": "6e35b0e512584a144000c946351f621846d02c9fe519bb2717bb1134c8edba22"
+      },
+      "src/state/gameReducer.js": {
+        "previous": "88adbea0a540051202d57def73ebe961c5dd30c45fd6ae3a153ec387f5f2e8cf",
+        "current": "9c69b6c42e73514ebce2718ad8ef069c219c657c67f15c89a8cfc088e3c37961"
+      },
+      "src/state/selectors.js": {
+        "previous": "873e653f1ccae54f78a6142bb477b8043d2ab21b8fb01b1a4a42a48d5c3ff3d5",
+        "current": "bff65b02bfe53ff98856222e4e0227b222df413e6a675d59ebeb6d783b2e7089"
+      },
+      "src/controllers/gameController.js": {
+        "previous": "c308095ebd455500e041fe39c6f0f128a9e31d53b67cc49901b83ea47602b99b",
+        "current": "3350c449fa3f3aeead37fa107bef85670562f7f707f592c66b12f12c9fc66257"
+      }
+    }
+  },
   "files": {
-    "data/questions.json": "0b9d63b50016da7e51ec44617883fcd325f06007b52b22191d789d76e100727d",
-    "src/data/questionSchema.js": "6e4725599f69bbf9e81b9e79ee5483d8db3e6b8cf61e25a00704d68d31be5251",
-    "src/data/questionRepository.js": "51c9dd4c4741cfe3973396fe84056ad298e1cce4f1c2cff8271c5b75e8540081",
+    "data/questions.json": "a552acff8422b5f104065b02e4156d042a04c567db6c74d8d65419d3801b7cd2",
+    "src/data/questionSchema.js": "e39cb80c5dc2c86223276b20530fb791c0be81234eb92d5135db069b2bab4d11",
+    "src/data/questionRepository.js": "6e35b0e512584a144000c946351f621846d02c9fe519bb2717bb1134c8edba22",
     "src/state/shuffle.js": "2cdbbff6231d90e78ccfa516e1cd7a6c1a03f7dd38c1f958f7e15efdd47ced85",
     "src/state/gameState.js": "2cacd3a20d5e7a113c756f833e1d9a90771c9a00fbdd37ce14ef80d06c2398a2",
-    "src/state/gameReducer.js": "52cdb0896a739d1fc7a49082692ec72a1c601f1675a4674f16e266635311307b",
-    "src/state/selectors.js": "0a89fe6903024c75c41cef6d132bb857699a8cd48638bacb9d9ec3ea8d6fcd11",
+    "src/state/gameReducer.js": "9c69b6c42e73514ebce2718ad8ef069c219c657c67f15c89a8cfc088e3c37961",
+    "src/state/selectors.js": "bff65b02bfe53ff98856222e4e0227b222df413e6a675d59ebeb6d783b2e7089",
     "src/state/gameStore.js": "c31ddca6e7f62ad8910523b16a622779069eb5fec279d8e6673950ed7c7b6b2c",
     "src/state/localGameSession.js": "5e36148cea4630f42b921b7caa7af3d143a515a474c39ef587b4d667c0759c76",
-    "src/controllers/gameController.js": "7c1f87b5694fc8b53b50a43e02be25883eaaec0a299be4e7fd1a0f5b8aaeb897",
-    "src/ui/cardView.js": "2fc1198e76df7bf0eca9f47288ef6dfb83d469de19723a17790579cb7a3c3648",
+    "src/controllers/gameController.js": "3350c449fa3f3aeead37fa107bef85670562f7f707f592c66b12f12c9fc66257",
+    "src/ui/cardView.js": "06271fad86c6f0b2d56a1ebe92fc80dd9cf945351483e3b8ccd1aca1943db54b",
     "src/ui/gestures.js": "48cd0fbd134d850705d2dee2d9a08ca7ed595109dbe06e3e2a00cd7fb34a8da9",
     "src/animations/cardAnimations.js": "6adbf144a090cc709a37a034659faffd72216fbeeabeb26c278de1383da98fff",
     "src/animations/cardTilt.js": "2e4e330187470aa696f0b99c19c10f94b53f122f44fc6db209339d7b4f212dd9",
-    "src/animations/cardGyroFloat.js": "d5bc3c73a833d5d27b95957607e02d2d5c2e9b9c428ffaf93ca9edd13463c770",
+    "src/animations/cardGyroFloat.js": "612e77f8c7abdf5e861ab591e6213b5baa41a7f80ec739b9bbade578bca288a9",
     "src/animations/gyroMotion.js": "036c8666fdd76a54c92beb9cac80eeae30eb6bfdd53697d2b8999d7edbaea527",
     "src/animations/deviceOrientation.js": "0bd36760a7ae65fd224ab68112dbfb6f982f20bfd7e6904fc46790f0f2ac01a1",
     "src/animations/cardMotionGate.js": "552f261225eaaf4de1743e32f515a21f699961f6901580723b47e2d5cb4fe3b2",
-    "styles/card.css": "d9eee710672b84c8265344f2dbc78939fa930ddd9ee51a6517708f08576009db"
+    "styles/card.css": "0114e7f3b5ca2e87c187af2d61860faed3284d7ff9f04fc9f59dc765117dfe4d"
   }
 }

@@ -124,8 +124,8 @@ test("the Card establishes a size container for its own back", async () => {
 
   assert.match(
     readDeclaration(root, "container-type"),
-    /inline-size/,
-    "the Card root must be the size container the back scales against",
+    /^size$/,
+    "the Card root must be the size container both faces scale against",
   );
 
   // Exactly one container in the Card, and it is the root: containment must
@@ -317,11 +317,8 @@ test("F-3 changes no DOM, no Home styles and no other Card contract", async () =
   assert.match(view, /家庭互動對話卡牌/);
   assert.doesNotMatch(view, /container-type|cqw/);
 
-  // Home still owns exactly one knob and no card-back typography.
-  assert.deepEqual(
-    [...new Set([...home.matchAll(/(--card-[a-z0-9-]+)\s*:/g)].map((m) => m[1]))],
-    ["--card-ratio"],
-  );
+  // Home shows a picture: no Card knob and no card-back typography.
+  assert.doesNotMatch(home, /--card-[a-z0-9-]+\s*:/);
   assert.doesNotMatch(home, /card-back/);
 
   // Untouched geometry contracts.

@@ -2181,3 +2181,22 @@ Topology stayed `3 / 8 / 1` and horizontal overflow stayed absent through every 
 - Formal Asset Integration: ASSET PENDING.
 - Final Reference Visual Match: PENDING.
 - Task 9 and original Gameplay Task 21+ remain unexecuted at this reviewer gate.
+
+## 2026-12-29 correction: phone landscape
+
+The landscape PASS recorded above at `844 × 390` was wrong. All 20 questions overlapped the difficulty row there (up to `96px`), and also at `932 × 430` and `667 × 375`. Fixed in optimization phase 1 with a 7:4 landscape Card; the same measurement now reports 0 of 20 overlapping at every size. Chromium only; real devices are still pending. See `docs/optimization-plan-2026-12-29.md`.
+
+## 2026-12-29 optimization phase 2
+
+- Layout, 12 sizes from `320 × 568` to `1280 × 800`, all 20 questions: 0 overlaps, 0 split phrases, supporting text at least `12px`.
+- Skip shuffle, skip question, menu confirmation, order toggle, reload and resume: PASS.
+- Touch: slow `27px` drag springs back, `200px` drag discards; identical to the previous version.
+- KNOWN: the first Start in a brand-new browser profile holds one frame for about one second; repeat visits do not. Present before this change.
+- Headless Edge only. Real devices, Safari and Firefox are still pending.
+
+## 2026-12-29 optimization phase 3
+
+- Layout, the same 12 sizes, all 100 questions: 0 overlaps, 0 split phrases. Start stays on screen without scrolling at every size.
+- Deck choice by pointer and arrow keys, 換牌組 from an open question, one saved round per deck, reload and resume on the same card: PASS at `390 × 844` and `320 × 568`.
+- The one-second hold on the first Start noted in phase 2 no longer reproduces since Home shows one rendered picture (872–1128 ms before, 72–128 ms after, three interleaved runs).
+- Headless Edge only. Real devices, Safari and Firefox are still pending.

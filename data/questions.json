@@ -1,122 +1,702 @@
 [
   {
     "id": 1,
+    "decks": ["family", "partner", "friends"],
     "category": "everyday",
     "level": 1,
     "question": "最近有哪一個小瞬間，讓你忽然覺得今天很好？"
   },
   {
     "id": 2,
+    "decks": ["family", "partner", "friends"],
     "category": "memory",
     "level": 1,
     "question": "小時候的你，最期待一天中的哪個時刻？"
   },
   {
     "id": 3,
+    "decks": ["family", "partner", "friends"],
     "category": "relationship",
     "level": 1,
     "question": "我做過哪件小事，曾經讓你覺得被放在心上？"
   },
   {
     "id": 4,
+    "decks": ["family", "partner", "friends"],
     "category": "future",
     "level": 1,
     "question": "如果明天多出一個完全空白的下午，你想怎麼度過？"
   },
   {
     "id": 5,
+    "decks": ["family", "partner", "friends"],
     "category": "everyday",
     "level": 2,
     "question": "最近有什麼習慣，正在悄悄改變你的生活？"
   },
   {
     "id": 6,
+    "decks": ["family", "partner", "friends"],
     "category": "memory",
     "level": 2,
     "question": "哪一種氣味，總能立刻把你帶回某段回憶？"
   },
   {
     "id": 7,
+    "decks": ["family", "partner", "friends"],
     "category": "identity",
     "level": 2,
     "question": "別人通常最先看見你的哪一面？那是真正的你嗎？"
   },
   {
     "id": 8,
+    "decks": ["family", "partner", "friends"],
     "category": "relationship",
     "level": 2,
     "question": "你希望身邊的人更常用什麼方式關心你？"
   },
   {
     "id": 9,
+    "decks": ["family", "partner", "friends"],
     "category": "memory",
     "level": 3,
     "question": "有哪一次告別，讓你後來更懂得珍惜相聚？"
   },
   {
     "id": 10,
+    "decks": ["family", "partner", "friends"],
     "category": "identity",
     "level": 3,
     "question": "你曾經努力成為哪種人，後來卻改變了想法？"
   },
   {
     "id": 11,
+    "decks": ["family", "partner", "friends"],
     "category": "values",
     "level": 3,
     "question": "當安心和冒險只能選一個時，你通常會怎麼選？"
   },
   {
     "id": 12,
+    "decks": ["family", "partner", "friends"],
     "category": "relationship",
     "level": 3,
     "question": "有什麼話你很少說出口，卻希望重要的人能明白？"
   },
   {
     "id": 13,
+    "decks": ["family", "partner", "friends"],
     "category": "identity",
     "level": 4,
     "question": "你身上哪個看似堅強的部分，其實最需要被理解？"
   },
   {
     "id": 14,
+    "decks": ["family", "partner", "friends"],
     "category": "values",
     "level": 4,
     "question": "你曾為了守住什麼，而願意承受別人的不認同？"
   },
   {
     "id": 15,
+    "decks": ["family", "partner", "friends"],
     "category": "relationship",
     "level": 4,
     "question": "我們之間有哪個時刻，曾讓你重新認識我？"
   },
   {
     "id": 16,
+    "decks": ["family", "partner", "friends"],
     "category": "future",
     "level": 4,
     "question": "如果不用證明自己，你會把接下來一年留給什麼？"
   },
   {
     "id": 17,
+    "decks": ["family", "partner", "friends"],
     "category": "memory",
     "level": 5,
     "question": "哪一段往事至今仍影響你接受愛或信任人的方式？"
   },
   {
     "id": 18,
+    "decks": ["family", "partner", "friends"],
     "category": "identity",
     "level": 5,
     "question": "你最害怕別人真正了解你的哪個部分？為什麼？"
   },
   {
     "id": 19,
+    "decks": ["family", "partner", "friends"],
     "category": "values",
     "level": 5,
     "question": "如果必須放下一個長久相信的答案，你最難放下什麼？"
   },
   {
     "id": 20,
+    "decks": ["family", "partner", "friends"],
     "category": "future",
     "level": 5,
     "question": "當你想像人生走到很遠以後，最希望我們沒有錯過什麼？"
+  },
+  {
+    "id": 21,
+    "decks": ["family", "partner", "friends"],
+    "category": "everyday",
+    "level": 1,
+    "question": "最近有哪首歌或哪部影片，讓你很想推薦給別人？"
+  },
+  {
+    "id": 22,
+    "decks": ["family", "partner", "friends"],
+    "category": "future",
+    "level": 2,
+    "question": "如果可以立刻學會一項技能，你最想學會什麼？"
+  },
+  {
+    "id": 23,
+    "decks": ["family", "partner", "friends"],
+    "category": "values",
+    "level": 3,
+    "question": "有什麼東西不值錢，你卻一直捨不得丟掉？"
+  },
+  {
+    "id": 24,
+    "decks": ["family", "partner", "friends"],
+    "category": "everyday",
+    "level": 4,
+    "question": "最近有哪件事你嘴上說沒關係，其實心裡很在意？"
+  },
+  {
+    "id": 25,
+    "decks": ["family", "partner", "friends"],
+    "category": "relationship",
+    "level": 5,
+    "question": "當你快撐不下去的時候，希望別人怎麼陪你？"
+  },
+  {
+    "id": 26,
+    "decks": ["family"],
+    "category": "everyday",
+    "level": 1,
+    "question": "我們家有哪一道菜，是你怎麼吃都不會膩的？"
+  },
+  {
+    "id": 27,
+    "decks": ["family"],
+    "category": "memory",
+    "level": 1,
+    "question": "小時候家裡有哪個角落，是你最喜歡待的地方？"
+  },
+  {
+    "id": 28,
+    "decks": ["family"],
+    "category": "relationship",
+    "level": 1,
+    "question": "家裡誰最會逗大家笑？說一件你記得的趣事。"
+  },
+  {
+    "id": 29,
+    "decks": ["family"],
+    "category": "memory",
+    "level": 1,
+    "question": "哪一次全家一起出門，讓你現在想起來還會笑？"
+  },
+  {
+    "id": 30,
+    "decks": ["family"],
+    "category": "future",
+    "level": 1,
+    "question": "下次全家一起放假，你最想去哪裡、做什麼？"
+  },
+  {
+    "id": 31,
+    "decks": ["family"],
+    "category": "memory",
+    "level": 2,
+    "question": "你小時候做過哪件調皮的事，家人到現在還不知道？"
+  },
+  {
+    "id": 32,
+    "decks": ["family"],
+    "category": "identity",
+    "level": 2,
+    "question": "你覺得自己最像家裡的哪個人？哪裡最像？"
+  },
+  {
+    "id": 33,
+    "decks": ["family"],
+    "category": "values",
+    "level": 2,
+    "question": "我們家有哪個習慣或規矩，你希望一直留下去？"
+  },
+  {
+    "id": 34,
+    "decks": ["family"],
+    "category": "relationship",
+    "level": 2,
+    "question": "家人做過哪件事，你當時沒說謝謝，現在很想補上？"
+  },
+  {
+    "id": 35,
+    "decks": ["family"],
+    "category": "memory",
+    "level": 2,
+    "question": "你聽過哪個長輩的故事，讓你一直記到現在？"
+  },
+  {
+    "id": 36,
+    "decks": ["family"],
+    "category": "relationship",
+    "level": 3,
+    "question": "家人的哪個舉動，會讓你一下子就覺得安心？"
+  },
+  {
+    "id": 37,
+    "decks": ["family"],
+    "category": "identity",
+    "level": 3,
+    "question": "在家裡的你和在外面的你，最不一樣的是哪裡？"
+  },
+  {
+    "id": 38,
+    "decks": ["family"],
+    "category": "memory",
+    "level": 3,
+    "question": "成長過程中的哪個時刻，讓你覺得自己長大了？"
+  },
+  {
+    "id": 39,
+    "decks": ["family"],
+    "category": "values",
+    "level": 3,
+    "question": "家人教過你的事情裡，哪一件你到現在還在用？"
+  },
+  {
+    "id": 40,
+    "decks": ["family"],
+    "category": "everyday",
+    "level": 3,
+    "question": "最近家裡有什麼改變，是你還在慢慢適應的？"
+  },
+  {
+    "id": 41,
+    "decks": ["family"],
+    "category": "relationship",
+    "level": 4,
+    "question": "你曾經誤會過家人什麼事，後來才慢慢明白？"
+  },
+  {
+    "id": 42,
+    "decks": ["family"],
+    "category": "identity",
+    "level": 4,
+    "question": "家人對你的期待裡，哪一個曾讓你覺得有壓力？"
+  },
+  {
+    "id": 43,
+    "decks": ["family"],
+    "category": "relationship",
+    "level": 4,
+    "question": "我們之間有沒有哪次爭執，你到現在還放在心上？"
+  },
+  {
+    "id": 44,
+    "decks": ["family"],
+    "category": "values",
+    "level": 4,
+    "question": "你曾為家人放下過什麼？現在回頭看，心情如何？"
+  },
+  {
+    "id": 45,
+    "decks": ["family"],
+    "category": "future",
+    "level": 4,
+    "question": "如果家裡的相處方式能改變一件事，你希望是什麼？"
+  },
+  {
+    "id": 46,
+    "decks": ["family"],
+    "category": "memory",
+    "level": 5,
+    "question": "如果能回到家裡的某一天，你想回到哪天？為什麼？"
+  },
+  {
+    "id": 47,
+    "decks": ["family"],
+    "category": "relationship",
+    "level": 5,
+    "question": "有什麼心裡話，你怕再不說就來不及告訴家人？"
+  },
+  {
+    "id": 48,
+    "decks": ["family"],
+    "category": "values",
+    "level": 5,
+    "question": "我們家的什麼你想傳下去？什麼想停在這一代？"
+  },
+  {
+    "id": 49,
+    "decks": ["family"],
+    "category": "identity",
+    "level": 5,
+    "question": "你希望家人記得的你，是一個怎樣的人？"
+  },
+  {
+    "id": 50,
+    "decks": ["family"],
+    "category": "future",
+    "level": 5,
+    "question": "多年以後，你最希望我們一家人還保有什麼？"
+  },
+  {
+    "id": 51,
+    "decks": ["partner"],
+    "category": "memory",
+    "level": 1,
+    "question": "第一次見到我的時候，你對我的印象是什麼？"
+  },
+  {
+    "id": 52,
+    "decks": ["partner"],
+    "category": "everyday",
+    "level": 1,
+    "question": "我們一起做過的日常小事裡，你最喜歡哪一件？"
+  },
+  {
+    "id": 53,
+    "decks": ["partner"],
+    "category": "relationship",
+    "level": 1,
+    "question": "我的哪個小習慣，會讓你忍不住覺得可愛？"
+  },
+  {
+    "id": 54,
+    "decks": ["partner"],
+    "category": "future",
+    "level": 1,
+    "question": "下一次約會如果全部由你安排，你會怎麼計畫？"
+  },
+  {
+    "id": 55,
+    "decks": ["partner"],
+    "category": "memory",
+    "level": 1,
+    "question": "我們一起吃過的東西裡，哪一頓讓你印象最深？"
+  },
+  {
+    "id": 56,
+    "decks": ["partner"],
+    "category": "memory",
+    "level": 2,
+    "question": "你是從哪個瞬間開始，發現自己喜歡上我的？"
+  },
+  {
+    "id": 57,
+    "decks": ["partner"],
+    "category": "relationship",
+    "level": 2,
+    "question": "我做什麼的時候，最讓你感覺到自己被愛？"
+  },
+  {
+    "id": 58,
+    "decks": ["partner"],
+    "category": "everyday",
+    "level": 2,
+    "question": "忙了一整天之後，你最希望我怎麼陪你？"
+  },
+  {
+    "id": 59,
+    "decks": ["partner"],
+    "category": "identity",
+    "level": 2,
+    "question": "和我在一起之後，你發現自己有了什麼改變？"
+  },
+  {
+    "id": 60,
+    "decks": ["partner"],
+    "category": "future",
+    "level": 2,
+    "question": "有什麼事你一直想和我一起嘗試，卻還沒開口？"
+  },
+  {
+    "id": 61,
+    "decks": ["partner"],
+    "category": "relationship",
+    "level": 3,
+    "question": "當我們意見不合的時候，你最需要我先做什麼？"
+  },
+  {
+    "id": 62,
+    "decks": ["partner"],
+    "category": "values",
+    "level": 3,
+    "question": "在感情裡，你覺得哪一件事是絕對不能妥協的？"
+  },
+  {
+    "id": 63,
+    "decks": ["partner"],
+    "category": "everyday",
+    "level": 3,
+    "question": "最近我們的相處裡，有什麼是你希望多一點的？"
+  },
+  {
+    "id": 64,
+    "decks": ["partner"],
+    "category": "identity",
+    "level": 3,
+    "question": "你覺得我最了解你哪一面？還不了解哪一面？"
+  },
+  {
+    "id": 65,
+    "decks": ["partner"],
+    "category": "memory",
+    "level": 3,
+    "question": "我們一起度過的難關裡，哪一次讓你更相信我們？"
+  },
+  {
+    "id": 66,
+    "decks": ["partner"],
+    "category": "relationship",
+    "level": 4,
+    "question": "我曾說過或做過什麼，讓你難過卻沒有告訴我？"
+  },
+  {
+    "id": 67,
+    "decks": ["partner"],
+    "category": "identity",
+    "level": 4,
+    "question": "在這段關係裡，你什麼時候會覺得沒有安全感？"
+  },
+  {
+    "id": 68,
+    "decks": ["partner"],
+    "category": "values",
+    "level": 4,
+    "question": "你曾為我們的關係做過什麼，是我可能不知道的？"
+  },
+  {
+    "id": 69,
+    "decks": ["partner"],
+    "category": "memory",
+    "level": 4,
+    "question": "你家人相處的樣子，如何影響你對感情的想像？"
+  },
+  {
+    "id": 70,
+    "decks": ["partner"],
+    "category": "future",
+    "level": 4,
+    "question": "談到我們的未來，有什麼是你期待又有點害怕的？"
+  },
+  {
+    "id": 71,
+    "decks": ["partner"],
+    "category": "memory",
+    "level": 5,
+    "question": "如果我們能重新經歷某一刻，你最想改變哪一刻？"
+  },
+  {
+    "id": 72,
+    "decks": ["partner"],
+    "category": "identity",
+    "level": 5,
+    "question": "你心裡最脆弱的時候，是什麼讓你不敢讓我看見？"
+  },
+  {
+    "id": 73,
+    "decks": ["partner"],
+    "category": "values",
+    "level": 5,
+    "question": "對你來說，什麼是留在一段關係裡最重要的理由？"
+  },
+  {
+    "id": 74,
+    "decks": ["partner"],
+    "category": "future",
+    "level": 5,
+    "question": "幾十年後回頭看，你希望我們是怎樣的一對？"
+  },
+  {
+    "id": 75,
+    "decks": ["partner"],
+    "category": "relationship",
+    "level": 5,
+    "question": "有哪一句話，你希望我能替你記得一輩子？"
+  },
+  {
+    "id": 76,
+    "decks": ["friends"],
+    "category": "memory",
+    "level": 1,
+    "question": "你還記得我們第一次見面的時候，聊了些什麼嗎？"
+  },
+  {
+    "id": 77,
+    "decks": ["friends"],
+    "category": "everyday",
+    "level": 1,
+    "question": "如果今天晚上臨時約，你最想拉我去做什麼？"
+  },
+  {
+    "id": 78,
+    "decks": ["friends"],
+    "category": "relationship",
+    "level": 1,
+    "question": "我們一起做過最好笑的事情，你覺得是哪一件？"
+  },
+  {
+    "id": 79,
+    "decks": ["friends"],
+    "category": "identity",
+    "level": 1,
+    "question": "朋友最常找你幫什麼忙？你自己喜歡做這件事嗎？"
+  },
+  {
+    "id": 80,
+    "decks": ["friends"],
+    "category": "future",
+    "level": 1,
+    "question": "如果我們一起去旅行，你想去哪裡？誰負責規劃？"
+  },
+  {
+    "id": 81,
+    "decks": ["friends"],
+    "category": "relationship",
+    "level": 2,
+    "question": "你覺得我們會變成朋友，最關鍵的原因是什麼？"
+  },
+  {
+    "id": 82,
+    "decks": ["friends"],
+    "category": "memory",
+    "level": 2,
+    "question": "學生時代的你是什麼樣子？我們會合得來嗎？"
+  },
+  {
+    "id": 83,
+    "decks": ["friends"],
+    "category": "everyday",
+    "level": 2,
+    "question": "你最近迷上了什麼？試著用三句話說服我加入。"
+  },
+  {
+    "id": 84,
+    "decks": ["friends"],
+    "category": "identity",
+    "level": 2,
+    "question": "你有哪個優點，是相處久了才會被發現的？"
+  },
+  {
+    "id": 85,
+    "decks": ["friends"],
+    "category": "future",
+    "level": 2,
+    "question": "十年後的聚會上，你希望自己能分享什麼好消息？"
+  },
+  {
+    "id": 86,
+    "decks": ["friends"],
+    "category": "relationship",
+    "level": 3,
+    "question": "朋友之間，什麼樣的舉動最讓你覺得被支持？"
+  },
+  {
+    "id": 87,
+    "decks": ["friends"],
+    "category": "values",
+    "level": 3,
+    "question": "你會因為什麼事情，決定和一個朋友保持距離？"
+  },
+  {
+    "id": 88,
+    "decks": ["friends"],
+    "category": "memory",
+    "level": 3,
+    "question": "有沒有哪個失去聯絡的朋友，你偶爾還會想起？"
+  },
+  {
+    "id": 89,
+    "decks": ["friends"],
+    "category": "everyday",
+    "level": 3,
+    "question": "最近有什麼煩惱，是你一直沒有跟朋友提起的？"
+  },
+  {
+    "id": 90,
+    "decks": ["friends"],
+    "category": "identity",
+    "level": 3,
+    "question": "在朋友面前，你最常扮演什麼角色？會累嗎？"
+  },
+  {
+    "id": 91,
+    "decks": ["friends"],
+    "category": "relationship",
+    "level": 4,
+    "question": "我有沒有哪次讓你失望，你卻選擇不說？"
+  },
+  {
+    "id": 92,
+    "decks": ["friends"],
+    "category": "values",
+    "level": 4,
+    "question": "你曾在友情和自己的原則之間，做過什麼選擇？"
+  },
+  {
+    "id": 93,
+    "decks": ["friends"],
+    "category": "identity",
+    "level": 4,
+    "question": "你什麼時候會羨慕身邊的朋友？羨慕的是什麼？"
+  },
+  {
+    "id": 94,
+    "decks": ["friends"],
+    "category": "memory",
+    "level": 4,
+    "question": "你曾經走過哪次低潮？當時是誰陪在你身邊？"
+  },
+  {
+    "id": 95,
+    "decks": ["friends"],
+    "category": "future",
+    "level": 4,
+    "question": "有什麼人生決定，你想聽聽我最誠實的看法？"
+  },
+  {
+    "id": 96,
+    "decks": ["friends"],
+    "category": "relationship",
+    "level": 5,
+    "question": "有什麼事你從來沒對朋友說過，今天願意說一點嗎？"
+  },
+  {
+    "id": 97,
+    "decks": ["friends"],
+    "category": "identity",
+    "level": 5,
+    "question": "你什麼時候最容易覺得孤單？那時希望誰在身邊？"
+  },
+  {
+    "id": 98,
+    "decks": ["friends"],
+    "category": "memory",
+    "level": 5,
+    "question": "哪一段友情的結束，到現在仍讓你覺得遺憾？"
+  },
+  {
+    "id": 99,
+    "decks": ["friends"],
+    "category": "values",
+    "level": 5,
+    "question": "什麼樣的朋友，會讓你願意一輩子放在心上？"
+  },
+  {
+    "id": 100,
+    "decks": ["friends"],
+    "category": "future",
+    "level": 5,
+    "question": "如果有一天我們漸漸疏遠，你希望我記得什麼？"
   }
 ]

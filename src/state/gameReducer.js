@@ -6,6 +6,8 @@ const RESTARTABLE_STATUSES = new Set([
   "complete",
 ]);
 
+const REORDERABLE_STATUSES = new Set(["readyToDraw", "cardBack", "cardFront"]);
+
 function isPositiveInteger(value) {
   return Number.isInteger(value) && value > 0;
 }
@@ -24,6 +26,11 @@ function hasValidDiscardMetadata(action) {
     (action.direction === "left" || action.direction === "right")
     && (action.source === "gesture" || action.source === "button")
   );
+}
+
+function isSameIdSet(left, right) {
+  return left.length === right.length
+    && left.every((id) => right.includes(id));
 }
 
 function canReduce(state, action) {
@@ -78,6 +85,30 @@ export function gameReducer(state, action) {
     case "ENTER_TABLE_COMPLETED":
       return state.status === "deckEntering"
         ? transition(state, { status: "deckReady" })
+        : state;
+
+    case "ROUND_RESUMED":
+      return (
+        state.status === "deckEntering"
+        && isValidOrder(action.order)
+        && Array.isArray(action.drawnIds)
+        && action.drawnIds.every(isPositiveInteger)
+      )
+        ? transition(state, {
+          status: "readyToDraw",
+          remainingIds: action.order,
+          drawnIds: action.drawnIds,
+          currentCardId: null,
+        })
+        : state;
+
+    case "REMAINING_REORDERED":
+      return (
+        REORDERABLE_STATUSES.has(state.status)
+        && isValidOrder(action.order)
+        && isSameIdSet(action.order, state.remainingIds)
+      )
+        ? transition(state, { remainingIds: action.order })
         : state;
 
     case "SHUFFLE_STARTED":
@@ -168,6 +199,23 @@ export function gameReducer(state, action) {
       });
     }
 
+    case "SKIP_COMPLETED":
+      // The card goes to the bottom of the deck and is not counted as played.
+      return (
+        state.status === "discarding"
+        && isPositiveInteger(state.currentCardId)
+        && state.remainingIds.length > 0
+      )
+        ? transition(state, {
+          status: "cardBack",
+          remainingIds: [
+            state.currentCardId,
+            ...state.remainingIds.slice(0, -1),
+          ],
+          currentCardId: state.remainingIds.at(-1),
+        })
+        : state;
+
     case "RESTART_STARTED":
       return RESTARTABLE_STATUSES.has(state.status)
         ? transition(state, { status: "shuffling" })
@@ -182,6 +230,16 @@ export function gameReducer(state, action) {
           currentCardId: null,
           cycle: state.cycle + 1,
           errorMessage: null,
+        })
+        : state;
+
+    case "RETURN_HOME":
+      return RESTARTABLE_STATUSES.has(state.status)
+        ? transition(state, {
+          status: "home",
+          remainingIds: [],
+          drawnIds: [],
+          currentCardId: null,
         })
         : state;
 

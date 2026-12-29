@@ -8,15 +8,26 @@ import {
 import { createGyroMotionModel } from "./animations/gyroMotion.js";
 import { createGameController } from "./controllers/gameController.js";
 import { loadQuestions } from "./data/questionRepository.js";
+import {
+  DECKS,
+  ROUND_QUESTIONS_PER_LEVEL,
+  ROUND_SIZE,
+} from "./data/questionSchema.js";
 import { createInitialState } from "./state/gameState.js";
 import { createLocalGameSession } from "./state/localGameSession.js";
+import { dealRound } from "./state/questionOrder.js";
+import { createSavedRound } from "./state/savedRound.js";
 import { createAnnouncer } from "./ui/announcements.js";
 import { renderCard } from "./ui/cardView.js";
-import { bindEntryAndDeckControls } from "./ui/controls.js";
+import { bindCompletePanel } from "./ui/completePanel.js";
+import {
+  bindDeckPicker,
+  bindEntryAndDeckControls,
+  bindRoundControls,
+} from "./ui/controls.js";
 import { getDom } from "./ui/dom.js";
 import { mountGameplayCard } from "./ui/gameplayCard.js";
 import { bindCardGestures } from "./ui/gestures.js";
-import { mountHomeHero } from "./ui/homeHero.js";
 import { bindCardKeyboard } from "./ui/keyboard.js";
 import { createRenderer } from "./ui/render.js";
 import {
@@ -42,13 +53,12 @@ const activeBootstraps = new WeakMap();
 function assertShell(documentRef) {
   const app = documentRef?.querySelector?.("#app");
   const status = documentRef?.querySelector?.("[data-shell-status]");
-  const heroContainer = documentRef?.querySelector?.("[data-home-hero]");
 
-  if (!app || !status || !heroContainer) {
+  if (!app || !status) {
     throw new Error("Task 1 shell is missing required elements.");
   }
 
-  return Object.freeze({ app, status, heroContainer });
+  return Object.freeze({ app, status });
 }
 
 function assertGsap(gsap) {
@@ -75,6 +85,15 @@ function getBootstrapErrorMessage(error) {
   }
 
   return "Application bootstrap failed.";
+}
+
+// Merely reading the property throws when the browser blocks site data.
+function getLocalStorage(windowRef) {
+  try {
+    return windowRef?.localStorage ?? null;
+  } catch {
+    return null;
+  }
 }
 
 function createGsapScheduler(gsap) {
@@ -126,15 +145,8 @@ function stopTemporaryPresentation({ gsap, elements, cardElements }) {
 }
 
 async function composeApplication({ documentRef, fetchImpl, gsap }) {
-  const { app, status, heroContainer } = assertShell(documentRef);
+  const { app, status } = assertShell(documentRef);
   const windowRef = documentRef.defaultView ?? globalThis.window;
-
-  if (typeof heroContainer.replaceChildren === "function") {
-    mountHomeHero({
-      container: heroContainer,
-      documentRef,
-    });
-  }
 
   const elements = getDom(documentRef);
   const cardElements = mountGameplayCard({
@@ -153,6 +165,15 @@ async function composeApplication({ documentRef, fetchImpl, gsap }) {
     bootstrapError = error;
   }
 
+  const savedRound = createSavedRound({
+    storage: getLocalStorage(windowRef),
+    decks: Object.fromEntries(DECKS.map(({ id: deckId }) => [
+      deckId,
+      repository?.getDeck(deckId).map(({ id }) => id) ?? [],
+    ])),
+    roundSize: ROUND_SIZE,
+  });
+  let deckId = savedRound.loadDeck();
   const announcer = createAnnouncer(elements.liveRegion);
   const renderer = createRenderer({
     elements,
@@ -160,11 +181,14 @@ async function composeApplication({ documentRef, fetchImpl, gsap }) {
     repository,
     renderCard,
     announcer,
+    loadSavedRound: () => savedRound.load(deckId),
+    getDeck: () => DECKS.find(({ id }) => id === deckId),
   });
 
   // The Renderer is the single focus owner; it applies the approved
   // stable-state focus rules from the same snapshot it renders.
   const renderSnapshot = (snapshot) => {
+    savedRound.track(deckId, snapshot);
     renderer.render(snapshot);
   };
 
@@ -177,7 +201,10 @@ async function composeApplication({ documentRef, fetchImpl, gsap }) {
 
   let unsubscribe = null;
   let cleanupControls = null;
+  let cleanupRoundControls = null;
+  let cleanupDeckPicker = null;
   let cleanupSecondaryMenu = null;
+  let cleanupCompletePanel = null;
   let cleanupGestures = null;
   let cleanupKeyboard = null;
   let pointerTilt = null;
@@ -222,7 +249,10 @@ async function composeApplication({ documentRef, fetchImpl, gsap }) {
     destroyed = true;
     cleanupKeyboard?.();
     cleanupGestures?.();
+    cleanupCompletePanel?.();
     cleanupSecondaryMenu?.();
+    cleanupDeckPicker?.();
+    cleanupRoundControls?.();
     cleanupControls?.();
     cleanupErrorRecovery?.();
     unsubscribe?.();
@@ -241,8 +271,14 @@ async function composeApplication({ documentRef, fetchImpl, gsap }) {
     cleanupKeyboard = null;
     cleanupGestures?.();
     cleanupGestures = null;
+    cleanupCompletePanel?.();
+    cleanupCompletePanel = null;
     cleanupSecondaryMenu?.();
     cleanupSecondaryMenu = null;
+    cleanupDeckPicker?.();
+    cleanupDeckPicker = null;
+    cleanupRoundControls?.();
+    cleanupRoundControls = null;
     cleanupControls?.();
     cleanupControls = null;
     destroyMotion();
@@ -305,24 +341,47 @@ async function composeApplication({ documentRef, fetchImpl, gsap }) {
       motionQuery,
     });
 
+    let orderMode = savedRound.loadOrderMode();
     const controller = createGameController({
       session,
       repository,
       animations,
+      initialOrderMode: orderMode,
+      dealQuestions: () => dealRound(repository.getDeck(deckId), {
+        perLevel: ROUND_QUESTIONS_PER_LEVEL,
+        seenIds: savedRound.loadSeen(),
+      }),
     });
+    let motionAccessResolved = false;
+    let openTable = controller.enterTable;
     const motionAccessGate = createMotionAccessGate({
       requestAccess: () => requestDeviceOrientationAccess({
         windowRef,
         motionQuery,
       }),
       onAccess(accessResult) {
+        motionAccessResolved = true;
         motion.enable(accessResult);
       },
-      start: controller.enterTable,
+      start: () => openTable(),
     });
     const gatedController = Object.freeze({
       ...controller,
-      enterTable: motionAccessGate.run,
+      // The gate asks for motion access once per page. Coming back from Home
+      // for another round goes straight to the Controller.
+      enterTable() {
+        const round = savedRound.load(deckId);
+
+        openTable = round === null
+          ? controller.enterTable
+          : () => controller.resume(round);
+
+        return motionAccessResolved ? openTable() : motionAccessGate.run();
+      },
+      startNew() {
+        savedRound.clear(deckId);
+        return this.enterTable();
+      },
     });
 
     cleanupControls = bindEntryAndDeckControls({
@@ -330,12 +389,39 @@ async function composeApplication({ documentRef, fetchImpl, gsap }) {
       controller: gatedController,
       session,
     });
+    cleanupRoundControls = bindRoundControls({
+      elements,
+      controller: gatedController,
+    });
+    cleanupDeckPicker = bindDeckPicker({
+      elements,
+      onSelect(nextDeckId) {
+        const state = session.getState();
+
+        // The round on the table belongs to the deck it was dealt from.
+        if (state.status === "home") {
+          deckId = nextDeckId;
+          savedRound.saveDeck(deckId);
+        }
+
+        renderer.render(state);
+      },
+    });
     cleanupSecondaryMenu = bindSecondaryMenu({
       elements,
       documentRef,
       session,
       controller,
+      orderPreference: {
+        get: () => orderMode,
+        set(mode) {
+          orderMode = mode;
+          savedRound.saveOrderMode(mode);
+          void controller.setOrderMode(mode);
+        },
+      },
     });
+    cleanupCompletePanel = bindCompletePanel({ elements, controller });
     cleanupGestures = bindCardGestures({
       element: cardElements.root,
       session,

@@ -37,7 +37,6 @@ function resolveCard(root) {
     inner: ".card-inner",
     back: ".card-back",
     questionFace: ".card-question-face",
-    numberText: ".card-question-face__number",
     categoryText: ".card-question-face__category",
     questionText: ".card-question-face__question",
     divider: ".card-question-face__divider",

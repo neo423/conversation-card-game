@@ -1,11 +1,17 @@
+/*
+ * One step is the height of the two rendered sheets each proxy shows; the tiny
+ * x and rotation values keep the pile from looking machine-cut. index.html
+ * carries the same numbers as --stack-x / --stack-y / --stack-rotation; the two
+ * must stay equal or the deck jumps when an animation hands back to CSS.
+ */
 const STACK_TRANSFORMS = Object.freeze([
-  Object.freeze({ x: -4, y: 10, rotation: -2 }),
-  Object.freeze({ x: 3, y: 9, rotation: 1.5 }),
-  Object.freeze({ x: -2, y: 8, rotation: -1 }),
-  Object.freeze({ x: 4, y: 6, rotation: 2 }),
-  Object.freeze({ x: -3, y: 5, rotation: -1.5 }),
-  Object.freeze({ x: 2, y: 3, rotation: 1 }),
-  Object.freeze({ x: -1, y: 2, rotation: -0.5 }),
+  Object.freeze({ x: 0.8, y: 30.1, rotation: -0.25 }),
+  Object.freeze({ x: -0.6, y: 25.8, rotation: 0.2 }),
+  Object.freeze({ x: 0.5, y: 21.5, rotation: -0.15 }),
+  Object.freeze({ x: -0.9, y: 17.2, rotation: 0.25 }),
+  Object.freeze({ x: 0.6, y: 12.9, rotation: -0.2 }),
+  Object.freeze({ x: -0.4, y: 8.6, rotation: 0.15 }),
+  Object.freeze({ x: 0.3, y: 4.3, rotation: -0.1 }),
   Object.freeze({ x: 0, y: 0, rotation: 0 }),
 ]);
 
@@ -20,7 +26,6 @@ const FAN_TRANSFORMS = Object.freeze([
   Object.freeze({ x: 24, y: -2, rotation: 3 }),
 ]);
 
-const COLLECT_Y = Object.freeze([8, 7, 6, 5, 4, 3, 2, 0]);
 const INTERLEAVE_ORDER = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]);
 
 const SHUFFLE_TIMING = Object.freeze({
@@ -36,11 +41,21 @@ const SHUFFLE_TIMING = Object.freeze({
 const CARD_STAGGER_SECONDS = 0.045;
 const CARD_TWEEN_SECONDS = 0.585;
 const SHUFFLE_STAGGER_SECONDS = 0.055;
+/*
+ * The Card leaves the pile in the pose of its rendered top sheet (seen from 46
+ * degrees, so 0.72 of its height, and turned 5) and straightens up on the way
+ * to the player. A real rotationX would be more exact, but Chromium then
+ * rasters the Card at low resolution and its text turns jagged. The pile sits
+ * lower while a Card is in play, so a replacement starts lower too.
+ */
 const DRAW_START_Y = 0;
+const DRAW_REPLACEMENT_START_Y = 56;
+const DRAW_START_FORESHORTENING = 0.72;
+const DRAW_START_TURN = 5;
 const DRAW_END_Y = 26;
 const DRAW_LIFT_Y = -12;
 const DECK_RETREAT_Y = -10;
-const DECK_RETREAT_SCALE = 0.96;
+const QUICK_SHUFFLE_RATE = 1.8;
 
 const DRAW_TIMING = Object.freeze({
   first: Object.freeze({ lift: 0.16, travel: 0.59 }),
@@ -118,7 +133,7 @@ function addInterleavePass({
     timeline.to(card, {
       duration: crossingDuration,
       x: fromLeft ? crossingOffset : -crossingOffset,
-      y: COLLECT_Y[cardIndex],
+      y: STACK_TRANSFORMS[cardIndex].y,
       rotation: fromLeft ? 0.8 : -0.8,
       ease: "power2.inOut",
     }, cardStart);
@@ -127,8 +142,8 @@ function addInterleavePass({
     }, cardStart + crossingDuration);
     timeline.to(card, {
       duration: settlingDuration,
-      x: 0,
-      y: COLLECT_Y[cardIndex],
+      x: STACK_TRANSFORMS[cardIndex].x,
+      y: STACK_TRANSFORMS[cardIndex].y,
       rotation: 0,
       ease: "power3.out",
     }, cardStart + crossingDuration);
@@ -195,11 +210,12 @@ export function enterDeck({ gsap, stackCards } = {}) {
  *
  * @param {{
  *   gsap: {set: Function, timeline: Function},
- *   stackCards: Iterable<HTMLElement>
+ *   stackCards: Iterable<HTMLElement>,
+ *   quick?: boolean
  * }} options
  * @returns {Promise<void>}
  */
-export function shuffleDeck({ gsap, stackCards } = {}) {
+export function shuffleDeck({ gsap, stackCards, quick = false } = {}) {
   const cards = Array.from(stackCards ?? []);
 
   if (cards.length !== STACK_TRANSFORMS.length) {
@@ -225,6 +241,10 @@ export function shuffleDeck({ gsap, stackCards } = {}) {
       onComplete: finish,
       onInterrupt: finish,
     });
+
+    if (quick) {
+      timeline.timeScale(QUICK_SHUFFLE_RATE);
+    }
 
     addTimelineLabels(timeline);
 
@@ -259,8 +279,8 @@ export function shuffleDeck({ gsap, stackCards } = {}) {
     cards.forEach((card, index) => {
       timeline.to(card, {
         duration: 0.3,
-        x: 0,
-        y: COLLECT_Y[index],
+        x: STACK_TRANSFORMS[index].x,
+        y: STACK_TRANSFORMS[index].y,
         rotation: 0,
         ease: "power2.inOut",
       }, SHUFFLE_TIMING.collect);
@@ -337,8 +357,10 @@ export function drawCard({
 
   gsap.set(activeCardRoot, {
     x: 0,
-    y: DRAW_START_Y,
-    scale: DECK_RETREAT_SCALE,
+    y: replacement ? DRAW_REPLACEMENT_START_Y : DRAW_START_Y,
+    rotation: DRAW_START_TURN,
+    scaleX: 1,
+    scaleY: DRAW_START_FORESHORTENING,
     opacity: 1,
     willChange: "transform, opacity",
   });
@@ -346,10 +368,6 @@ export function drawCard({
     y: 0,
     willChange: "transform",
   });
-  gsap.set(cards, {
-    willChange: "transform",
-  });
-
   return new Promise((resolve) => {
     let settled = false;
     const finish = () => {
@@ -380,7 +398,8 @@ export function drawCard({
       duration: timing.travel,
       x: 0,
       y: DRAW_END_Y,
-      scale: 1,
+      rotation: 0,
+      scaleY: 1,
       ease: "power3.out",
     }, timing.lift);
     timeline.to(liftLayer, {
@@ -388,17 +407,6 @@ export function drawCard({
       y: 0,
       ease: "power3.out",
     }, timing.lift);
-
-    cards.forEach((card, index) => {
-      timeline.to(card, {
-        duration: 0.4,
-        x: STACK_TRANSFORMS[index].x,
-        y: STACK_TRANSFORMS[index].y + DECK_RETREAT_Y,
-        rotation: STACK_TRANSFORMS[index].rotation,
-        scale: DECK_RETREAT_SCALE,
-        ease: "power3.out",
-      }, 0);
-    });
   });
 }
 

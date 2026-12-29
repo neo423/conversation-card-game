@@ -1,5 +1,5 @@
 const STATIC_ANNOUNCEMENTS = Object.freeze({
-  readyToDraw: "牌堆已洗好，可以抽一張。",
+  readyToDraw: "牌堆已洗好。",
   cardBack: "已抽出卡牌，點擊翻面。",
   complete: "本輪題目已全部完成。",
 });

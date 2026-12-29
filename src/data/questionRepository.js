@@ -54,6 +54,10 @@ export async function loadQuestions(
   return Object.freeze({
     questions,
     byId,
+    /** Every question that belongs to one deck. */
+    getDeck(deckId) {
+      return questions.filter(({ decks }) => decks.includes(deckId));
+    },
     getById(id) {
       const question = questionMap.get(id);
 

@@ -1,4 +1,12 @@
-import { canRestart, isInteractionLocked } from "../state/selectors.js";
+import { ORDER_GRADUAL, ORDER_RANDOM } from "../state/questionOrder.js";
+import {
+  canRestart,
+  hasRoundProgress,
+  isInteractionLocked,
+} from "../state/selectors.js";
+
+const RESHUFFLE_LABEL = "重新洗牌";
+const CONFIRM_LABEL = "確定重洗？進度會清空";
 
 function canListen(element) {
   return (
@@ -10,20 +18,25 @@ function canListen(element) {
 /**
  * Bind the low-interference `•••` secondary menu.
  *
- * v1 exposes exactly one approved capability, 重新洗牌, which maps to
- * `controller.restart()`. 重新開始 and 回首頁 stay reserved product slots and
- * must not appear as placeholder or disabled items until they have an
+ * 重新洗牌 maps to `controller.restart()` and asks once more when the round
+ * already has progress. 完全隨機出題 switches the deck between the default
+ * light-to-deep order and a fully random one. 換牌組 goes back to Home, where
+ * the deck is chosen; the round stays saved. 重新開始 stays a reserved product
+ * slot and must not appear as a placeholder or disabled item until it has an
  * approved Controller command.
  *
  * @param {object} options
  * @param {{
  *   secondaryMenuTrigger: EventTarget,
  *   secondaryMenu: {hidden: boolean},
- *   reshuffleMenuItem: EventTarget
+ *   reshuffleMenuItem: EventTarget,
+ *   orderMenuItem: EventTarget,
+ *   changeDeckMenuItem: EventTarget
  * }} options.elements
  * @param {{addEventListener: Function, removeEventListener: Function}} [options.documentRef]
  * @param {{getState: Function, subscribe: Function}} options.session
- * @param {{restart(): Promise<void>}} options.controller
+ * @param {{restart(): Promise<void>, returnHome(): Promise<void>}} options.controller
+ * @param {{get(): string, set(mode: string): void}} options.orderPreference
  * @returns {() => void}
  */
 export function bindSecondaryMenu({
@@ -31,16 +44,35 @@ export function bindSecondaryMenu({
   documentRef = globalThis.document,
   session,
   controller,
+  orderPreference,
 } = {}) {
   const trigger = elements?.secondaryMenuTrigger;
   const menu = elements?.secondaryMenu;
   const reshuffleMenuItem = elements?.reshuffleMenuItem;
+  const orderMenuItem = elements?.orderMenuItem;
+  const changeDeckMenuItem = elements?.changeDeckMenuItem;
 
-  if (!canListen(trigger) || !canListen(reshuffleMenuItem) || !menu) {
-    throw new TypeError("The secondary menu requires its trigger and item.");
+  if (
+    !canListen(trigger)
+    || !canListen(reshuffleMenuItem)
+    || !canListen(orderMenuItem)
+    || !canListen(changeDeckMenuItem)
+    || !menu
+  ) {
+    throw new TypeError("The secondary menu requires its trigger and items.");
   }
 
-  if (typeof controller?.restart !== "function") {
+  if (
+    typeof orderPreference?.get !== "function"
+    || typeof orderPreference?.set !== "function"
+  ) {
+    throw new TypeError("The secondary menu requires an order preference.");
+  }
+
+  if (
+    typeof controller?.restart !== "function"
+    || typeof controller?.returnHome !== "function"
+  ) {
     throw new TypeError("The secondary menu requires a Controller.");
   }
 
@@ -52,6 +84,7 @@ export function bindSecondaryMenu({
   }
 
   let open = false;
+  let confirming = false;
 
   const isAvailable = () => {
     const state = session.getState();
@@ -59,8 +92,24 @@ export function bindSecondaryMenu({
     return canRestart(state) && !isInteractionLocked(state);
   };
 
+  const setConfirming = (nextConfirming) => {
+    confirming = nextConfirming;
+    reshuffleMenuItem.textContent = nextConfirming
+      ? CONFIRM_LABEL
+      : RESHUFFLE_LABEL;
+  };
+
+  const renderOrder = () => {
+    orderMenuItem.setAttribute?.(
+      "aria-checked",
+      String(orderPreference.get() === ORDER_RANDOM),
+    );
+  };
+
   const setOpen = (nextOpen) => {
     open = nextOpen;
+    setConfirming(false);
+    renderOrder();
     menu.hidden = !nextOpen;
     trigger.setAttribute?.("aria-expanded", String(nextOpen));
   };
@@ -90,13 +139,39 @@ export function bindSecondaryMenu({
     setOpen(true);
   }
 
-  function handleReshuffleClick() {
-    if (!open || !isAvailable()) {
+  function handleReshuffleClick(event) {
+    // A double click must not answer its own question.
+    if (!open || !isAvailable() || event?.detail > 1) {
+      return;
+    }
+
+    if (!confirming && hasRoundProgress(session.getState())) {
+      setConfirming(true);
       return;
     }
 
     close();
     void controller.restart();
+  }
+
+  function handleOrderClick() {
+    if (!open || !isAvailable()) {
+      return;
+    }
+
+    orderPreference.set(
+      orderPreference.get() === ORDER_RANDOM ? ORDER_GRADUAL : ORDER_RANDOM,
+    );
+    renderOrder();
+  }
+
+  function handleChangeDeckClick() {
+    if (!open || !isAvailable()) {
+      return;
+    }
+
+    close();
+    void controller.returnHome();
   }
 
   function handleDocumentKeydown(event) {
@@ -118,6 +193,8 @@ export function bindSecondaryMenu({
       target === trigger
       || target === menu
       || target === reshuffleMenuItem
+      || target === orderMenuItem
+      || target === changeDeckMenuItem
       || menu.contains?.(target) === true
       || trigger.contains?.(target) === true;
 
@@ -135,6 +212,8 @@ export function bindSecondaryMenu({
   setOpen(false);
   trigger.addEventListener("click", handleTriggerClick);
   reshuffleMenuItem.addEventListener("click", handleReshuffleClick);
+  orderMenuItem.addEventListener("click", handleOrderClick);
+  changeDeckMenuItem.addEventListener("click", handleChangeDeckClick);
   documentRef?.addEventListener?.("keydown", handleDocumentKeydown);
   documentRef?.addEventListener?.("pointerdown", handleDocumentPointerdown);
 
@@ -150,6 +229,8 @@ export function bindSecondaryMenu({
     close();
     trigger.removeEventListener("click", handleTriggerClick);
     reshuffleMenuItem.removeEventListener("click", handleReshuffleClick);
+    orderMenuItem.removeEventListener("click", handleOrderClick);
+    changeDeckMenuItem.removeEventListener("click", handleChangeDeckClick);
     documentRef?.removeEventListener?.("keydown", handleDocumentKeydown);
     documentRef?.removeEventListener?.("pointerdown", handleDocumentPointerdown);
     unsubscribe?.();

@@ -172,7 +172,7 @@ test("asset gate emits no missing URL while retaining the four-file future contr
       `${html}\n${css ?? ""}`,
       /editorial-tabletop-(portrait|landscape)\.(avif|webp)/,
     );
-    assert.doesNotMatch(html, /<link[^>]+rel="preload"[^>]+as="image"/i);
+    assert.doesNotMatch(html, /<link[^>]+rel="preload"[^>]+assets\/backgrounds/i);
     assert.doesNotMatch(html, /data-editorial-environment-asset/);
   } else {
     assert.match(html, /type="image\/avif"[\s\S]*type="image\/webp"/);

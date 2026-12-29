@@ -7,6 +7,9 @@ import * as cardView from "../src/ui/cardView.js";
 import { createFakeDocument } from "./helpers/fakeDom.mjs";
 
 const { createCardPresentation } = cardView;
+
+// Rendered questions carry invisible word joiners; readers see the plain text.
+const visibleText = (element) => element.textContent.replaceAll("\u2060", "");
 const REQUIRED_REFS = Object.freeze([
   "root",
   "contactShadow",
@@ -17,7 +20,6 @@ const REQUIRED_REFS = Object.freeze([
   "back",
   "questionFace",
   "edges",
-  "numberText",
   "categoryText",
   "questionText",
   "divider",
@@ -216,12 +218,11 @@ test("maps a Question into the shared Question Face in the fixed order", () => {
   const result = cardView.renderCard(elements, VALID_QUESTION);
 
   assert.equal(result, undefined);
-  assert.equal(elements.numberText.textContent, "07");
   assert.equal(
     elements.categoryText.textContent,
     CATEGORY_LABELS[VALID_QUESTION.category],
   );
-  assert.equal(elements.questionText.textContent, VALID_QUESTION.question);
+  assert.equal(visibleText(elements.questionText), VALID_QUESTION.question);
   assert.equal(elements.levelText.textContent, "Level 2");
   assert.equal(elements.levelLabel.textContent, "難度 2，共 5 級");
   assert.equal(elements.guideText.textContent, GUIDE_TEXT);
@@ -233,7 +234,7 @@ test("maps a Question into the shared Question Face in the fixed order", () => {
   assert.deepEqual(
     elements.questionFace.children,
     [
-      elements.numberText.parentElement,
+      elements.categoryText.parentElement,
       elements.questionText,
       elements.divider,
       elements.levelText.parentElement,
@@ -295,7 +296,6 @@ test("fails fast for missing presentation refs and invalid Question inputs", () 
   }
 
   for (const field of [
-    "numberText",
     "categoryText",
     "questionText",
     "levelText",
@@ -342,12 +342,12 @@ test("uses textContent for a near-limit Question without duplicating schema rule
   };
 
   cardView.renderCard(elements, displayQuestion);
-  assert.equal(elements.questionText.textContent, nearLimitText);
+  assert.equal(visibleText(elements.questionText), nearLimitText);
   assert.equal(elements.questionText.children.length, 0);
 
   cardView.renderCard(elements, literalTextQuestion);
   assert.equal(
-    elements.questionText.textContent,
+    visibleText(elements.questionText),
     literalTextQuestion.question,
   );
   assert.equal(elements.questionText.children.length, 0);

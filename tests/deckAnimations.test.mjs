@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import {
@@ -10,13 +11,13 @@ import {
 import { createFakeGsap } from "./helpers/fakeGsap.mjs";
 
 const EXPECTED_STACK = Object.freeze([
-  Object.freeze({ x: -4, y: 10, rotation: -2 }),
-  Object.freeze({ x: 3, y: 9, rotation: 1.5 }),
-  Object.freeze({ x: -2, y: 8, rotation: -1 }),
-  Object.freeze({ x: 4, y: 6, rotation: 2 }),
-  Object.freeze({ x: -3, y: 5, rotation: -1.5 }),
-  Object.freeze({ x: 2, y: 3, rotation: 1 }),
-  Object.freeze({ x: -1, y: 2, rotation: -0.5 }),
+  Object.freeze({ x: 0.8, y: 30.1, rotation: -0.25 }),
+  Object.freeze({ x: -0.6, y: 25.8, rotation: 0.2 }),
+  Object.freeze({ x: 0.5, y: 21.5, rotation: -0.15 }),
+  Object.freeze({ x: -0.9, y: 17.2, rotation: 0.25 }),
+  Object.freeze({ x: 0.6, y: 12.9, rotation: -0.2 }),
+  Object.freeze({ x: -0.4, y: 8.6, rotation: 0.15 }),
+  Object.freeze({ x: 0.3, y: 4.3, rotation: -0.1 }),
   Object.freeze({ x: 0, y: 0, rotation: 0 }),
 ]);
 
@@ -30,8 +31,6 @@ const EXPECTED_FAN = Object.freeze([
   Object.freeze({ x: 18, y: -8, rotation: 2.25 }),
   Object.freeze({ x: 24, y: -2, rotation: 3 }),
 ]);
-
-const EXPECTED_COLLECT_Y = Object.freeze([8, 7, 6, 5, 4, 3, 2, 0]);
 
 function createStackCards() {
   return Object.freeze(
@@ -254,10 +253,10 @@ test("schedules the fixed 3.2s six-stage two-pass shuffle", () => {
       y: vars.y,
       rotation: vars.rotation,
     })),
-    EXPECTED_COLLECT_Y.map((y) => ({
+    EXPECTED_STACK.map(({ x, y }) => ({
       duration: 0.3,
       ease: "power2.inOut",
-      x: 0,
+      x,
       y,
       rotation: 0,
     })),
@@ -420,7 +419,7 @@ test("draw rejects invalid proxy counts and active-card roots", () => {
   }
 });
 
-test("first draw schedules the fixed 750ms lift, travel, and deck retreat", () => {
+test("first draw schedules the fixed 750ms lift and travel over a resting deck", () => {
   const fake = createFakeGsap();
   const stackCards = createStackCards();
   const activeCard = createActiveCard();
@@ -433,13 +432,15 @@ test("first draw schedules the fixed 750ms lift, travel, and deck retreat", () =
 
   const timeline = fake.timelines[0];
   assert.equal(timeline.duration(), 0.75);
-  assert.deepEqual(fake.setCalls.slice(0, 3), [
+  assert.deepEqual(fake.setCalls, [
     {
       targets: [activeCard.root],
       vars: {
         x: 0,
         y: 0,
-        scale: 0.96,
+        rotation: 5,
+        scaleX: 1,
+        scaleY: 0.72,
         opacity: 1,
         willChange: "transform, opacity",
       },
@@ -447,10 +448,6 @@ test("first draw schedules the fixed 750ms lift, travel, and deck retreat", () =
     {
       targets: [activeCard.liftLayer],
       vars: { y: 0, willChange: "transform" },
-    },
-    {
-      targets: [...stackCards],
-      vars: { willChange: "transform" },
     },
   ]);
 
@@ -476,7 +473,8 @@ test("first draw schedules the fixed 750ms lift, travel, and deck retreat", () =
         duration: 0.59,
         x: 0,
         y: 26,
-        scale: 1,
+        rotation: 0,
+        scaleY: 1,
         ease: "power3.out",
       },
     },
@@ -491,28 +489,9 @@ test("first draw schedules the fixed 750ms lift, travel, and deck retreat", () =
     },
   ]);
 
-  assert.deepEqual(
-    tweens.slice(3).map(({ targets, position, vars }) => ({
-      target: targets[0],
-      position,
-      duration: vars.duration,
-      ease: vars.ease,
-      x: vars.x,
-      y: vars.y,
-      rotation: vars.rotation,
-      scale: vars.scale,
-    })),
-    EXPECTED_STACK.map((transform, index) => ({
-      target: stackCards[index],
-      position: 0,
-      duration: 0.4,
-      ease: "power3.out",
-      x: transform.x,
-      y: transform.y - 10,
-      rotation: transform.rotation,
-      scale: 0.96,
-    })),
-  );
+  // The deck keeps still. It used to shrink and rise here, then snap back to
+  // its CSS position when the animation released it.
+  assert.equal(tweens.length, 3);
   assert.equal(
     tweens.some(({ targets }) => targets.includes(activeCard.innerLayer)),
     false,
@@ -533,6 +512,8 @@ test("replacement draw uses the same path with a fixed 620ms duration", () => {
 
   const timeline = fake.timelines[0];
   assert.equal(timeline.duration(), 0.62);
+  // The pile sits lower while a Card is in play, so the Card starts lower too.
+  assert.equal(fake.setCalls[0].vars.y, 56);
   const activeTweens = timeline.entries.filter(
     ({ type, targets }) =>
       type === "to"
@@ -560,7 +541,7 @@ test("replacement draw uses the same path with a fixed 620ms duration", () => {
         position: 0.14,
         duration: 0.48,
         y: 26,
-        scale: 1,
+        scale: undefined,
       },
       {
         target: activeCard.liftLayer,
@@ -743,4 +724,38 @@ test("reset completion and interruption both restore a fresh deck start", async 
       },
     ]);
   }
+});
+
+test("the CSS pile and the animated pile share one geometry", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const piles = [...html.matchAll(
+    /--stack-x: ([\d.-]+)px; --stack-y: ([\d.-]+)px; --stack-rotation: ([\d.-]+)deg/g,
+  )].map(([, x, y, rotation]) => ({
+    x: Number(x),
+    y: Number(y),
+    rotation: Number(rotation),
+  }));
+
+  assert.deepEqual(piles, EXPECTED_STACK.map((step) => ({ ...step })));
+
+  // Thickness only reads as thickness when every sheet steps the same way.
+  for (let index = 1; index < piles.length; index += 1) {
+    const step = piles[index - 1].y - piles[index].y;
+
+    // One step is the height of the two sheets drawn in the picture.
+    assert.ok(Math.abs(step - 4.3) < 0.001);
+    assert.ok(Math.abs(piles[index].x) < 1, "sheets stay squared up");
+  }
+});
+
+test("a replay shuffles faster with the same choreography", () => {
+  const fake = createFakeGsap();
+  const stackCards = createStackCards();
+
+  shuffleDeck({ gsap: fake.gsap, stackCards });
+  shuffleDeck({ gsap: fake.gsap, stackCards, quick: true });
+
+  assert.equal(fake.timelines[0].rate, undefined);
+  assert.equal(fake.timelines[1].rate, 1.8);
+  assert.equal(fake.timelines[1].entries.length, fake.timelines[0].entries.length);
 });

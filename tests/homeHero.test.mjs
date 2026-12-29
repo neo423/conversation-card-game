@@ -2,9 +2,6 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { mountHomeHero } from "../src/ui/homeHero.js";
-import { createFakeDocument } from "./helpers/fakeDom.mjs";
-
 function projectUrl(relativePath) {
   return new URL(`../${relativePath}`, import.meta.url);
 }
@@ -24,119 +21,36 @@ function extractHomeMarkup(html) {
   return html.slice(homeStart, tableStart);
 }
 
-function createCardFactory(calls) {
-  return (options) => {
-    calls.push(options);
+test("Home shows one rendered, decorative picture of the cards", async () => {
+  const [html, css, file] = await Promise.all([
+    readProjectFile("index.html"),
+    readProjectFile("styles/home.css"),
+    readFile(projectUrl("assets/deck/home-cards.webp")),
+  ]);
+  const home = extractHomeMarkup(html);
+  const pictures = home.match(/<img\b[^>]*>/g) ?? [];
 
-    return Object.freeze({
-      root: options.documentRef.createElement("div"),
-    });
-  };
-}
+  assert.equal(pictures.length, 1);
+  assert.match(pictures[0], /src="\.\/assets\/deck\/home-cards\.webp"/);
+  assert.match(pictures[0], /\balt=""/);
+  assert.match(home, /class="home-screen__visual"\s+aria-hidden="true"/);
 
-test("mounts three decorative shared cards in left, right, front order", () => {
-  const documentRef = createFakeDocument();
-  const container = documentRef.createElement("div");
-  const calls = [];
-
-  const hero = mountHomeHero({
-    container,
-    documentRef,
-    createCard: createCardFactory(calls),
-  });
-
-  assert.equal(calls.length, 3);
-  assert.ok(
-    calls.every(
-      (options) =>
-        options.documentRef === documentRef &&
-        options.ariaHidden === true,
-    ),
-  );
-  assert.equal(hero.cards.length, 3);
-  assert.ok(Object.isFrozen(hero.cards));
-  assert.deepEqual(
-    hero.cards.map((card) => card.root.dataset.stackPosition),
-    ["left", "right", "front"],
-  );
-  assert.deepEqual(container.children, hero.cards.map((card) => card.root));
-  assert.equal(hero.primaryCard, hero.cards[2]);
+  // The reserved size must match the file, or the page shifts as it loads.
+  assert.equal(file.toString("latin1", 8, 16), "WEBPVP8X");
   assert.equal(
-    hero.primaryCard.root.dataset.cardHandoff,
-    "primary",
+    pictures[0].match(/width="(\d+)"/)[1],
+    String(file.readUIntLE(24, 3) + 1),
   );
-});
-
-test("homepage shared cards expose one neutral Float layer without interaction semantics", () => {
-  const documentRef = createFakeDocument();
-  const container = documentRef.createElement("div");
-
-  const hero = mountHomeHero({
-    container,
-    documentRef,
-  });
-
-  assert.equal(hero.cards.length, 3);
-
-  for (const card of hero.cards) {
-    assert.ok(card.floatLayer.classList.contains("card-float"));
-    assert.equal(card.floatLayer.parentElement, card.liftLayer);
-    assert.equal(card.floatLayer.firstElementChild, card.tiltLayer);
-    assert.equal(card.floatLayer.hasAttribute("role"), false);
-    assert.equal(card.floatLayer.hasAttribute("tabindex"), false);
-    assert.equal(card.root.getAttribute("aria-hidden"), "true");
-  }
-});
-
-test("rejects a missing Home hero container with the fixed contract", () => {
-  assert.throws(
-    () => mountHomeHero({ container: null }),
-    new TypeError("Home hero container is required."),
+  assert.equal(
+    pictures[0].match(/height="(\d+)"/)[1],
+    String(file.readUIntLE(27, 3) + 1),
   );
-});
+  assert.ok(file.length <= 90_000, `Home picture weighs ${file.length} bytes`);
 
-test("replacing a mount leaves exactly three current shared cards", () => {
-  const documentRef = createFakeDocument();
-  const container = documentRef.createElement("div");
-  const first = mountHomeHero({
-    container,
-    documentRef,
-    createCard: createCardFactory([]),
-  });
-  const firstRoots = first.cards.map((card) => card.root);
-  const second = mountHomeHero({
-    container,
-    documentRef,
-    createCard: createCardFactory([]),
-  });
-
-  assert.equal(container.children.length, 3);
-  assert.deepEqual(
-    container.children,
-    second.cards.map((card) => card.root),
+  assert.match(
+    css,
+    /\.home-card-stack__picture\s*\{[^}]*width:\s*175%[^}]*pointer-events:\s*none/s,
   );
-  assert.ok(
-    firstRoots.every((root) => root.parentElement === null),
-  );
-
-  first.destroy();
-  assert.equal(container.children.length, 3);
-});
-
-test("destroy removes only the three cards owned by the active mount", () => {
-  const documentRef = createFakeDocument();
-  const container = documentRef.createElement("div");
-  const hero = mountHomeHero({
-    container,
-    documentRef,
-    createCard: createCardFactory([]),
-  });
-
-  hero.destroy();
-  assert.equal(container.children.length, 0);
-
-  hero.destroy();
-  assert.equal(container.children.length, 0);
 });
 
 test("homepage shell exposes the approved editorial content in reading order", async () => {
@@ -149,7 +63,7 @@ test("homepage shell exposes the approved editorial content in reading order", a
 
   assert.match(
     home,
-    /<div\s+class="home-card-stack"\s+data-home-hero\s*><\/div>/,
+    /<div\s+class="home-card-stack"\s+data-home-hero\s*>\s*<img\b/,
   );
   assert.doesNotMatch(home, /home-card-stack__card|home-card-back__/);
   assert.match(
@@ -231,50 +145,20 @@ test("approved visual reference stays outside the production dependency graph", 
   );
 });
 
-test("Home CSS keeps shared Cards and establishes the content-driven layout", async () => {
+test("Home CSS establishes the content-driven layout", async () => {
   const [css, motionCss] = await Promise.all([
     readProjectFile("styles/home.css"),
     readProjectFile("styles/motion.css"),
   ]);
 
-  assert.doesNotMatch(css, /\.home-card-stack__card|\.home-card-back__/);
-  assert.doesNotMatch(
+  // Resolved widths per viewport live in tests/responsiveContracts.test.mjs.
+  assert.match(
     css,
-    /\.home-card-stack[\s\S]*?(conversation-mark\.svg|card-back__brand-mark)/,
+    /width:\s*min\(62vw,\s*calc\(36dvh\s*\*\s*0\.62\),\s*168px\)/,
   );
   assert.match(
     css,
-    /\.home-card-stack\s*>\s*\.card-root\s*\{/,
-  );
-  assert.match(
-    css,
-    /\[data-stack-position="left"\][\s\S]*?rotate\(-4deg\)/,
-  );
-  assert.match(
-    css,
-    /\[data-stack-position="left"\][\s\S]*?translate\(-6%,\s*2%\)/,
-  );
-  assert.match(
-    css,
-    /\[data-stack-position="right"\][\s\S]*?rotate\(4deg\)/,
-  );
-  assert.match(
-    css,
-    /\[data-stack-position="right"\][\s\S]*?translate\(6%,\s*3%\)/,
-  );
-  assert.match(
-    css,
-    /\[data-stack-position="front"\][\s\S]*?rotate\(2deg\)/,
-  );
-  // Home Cards use the 0.62 ratio knob, so the width terms scale by it while
-  // the Hero keeps its approved heights (300px at 390, 440px from 768).
-  assert.match(
-    css,
-    /width:\s*min\(62vw,\s*calc\(46dvh\s*\*\s*0\.62\),\s*186px\)/,
-  );
-  assert.match(
-    css,
-    /@media\s*\(min-width:\s*480px\)[\s\S]*?width:\s*273px\s*;/,
+    /@media\s*\(min-width:\s*480px\)[\s\S]*?width:\s*min\(273px,\s*calc\(44dvh\s*\*\s*0\.62\)\)\s*;/,
   );
   assert.match(
     css,
@@ -311,21 +195,11 @@ test("Home CSS keeps shared Cards and establishes the content-driven layout", as
   const stackRule = css.match(
     /\.home-card-stack\s*\{(?<body>[^}]*)\}/s,
   );
-  const reflectionOpacity = stackRule?.groups?.body.match(
-    /--home-hero-reflection-opacity:\s*(?<value>0(?:\.\d+)?)\s*;/,
-  );
 
   assert.ok(stackRule?.groups?.body, "Home stack rule must exist.");
-  assert.ok(reflectionOpacity?.groups?.value, "Reflection budget must exist.");
-  assert.ok(Number(reflectionOpacity.groups.value) > 0);
-  assert.ok(Number(reflectionOpacity.groups.value) <= 0.04);
   assert.match(
     stackRule.groups.body,
     /animation:\s*home-hero-idle\s+18s\b/,
-  );
-  assert.match(
-    css,
-    /\.home-card-stack::after\s*\{[^}]*opacity:\s*var\(--home-hero-reflection-opacity\)[^}]*pointer-events:\s*none/s,
   );
   assert.match(
     css,
@@ -340,22 +214,4 @@ test("Home CSS keeps shared Cards and establishes the content-driven layout", as
     /\.home-card-stack[^,{]*\s+\.card-(?:back|lift|float|tilt|inner)\b/,
   );
   assert.doesNotMatch(css, /@font-face|https?:|url\(/i);
-});
-
-test("shell bootstrap keeps Hero presentation-only during production composition", async () => {
-  const [source, heroSource] = await Promise.all([
-    readProjectFile("src/main.js"),
-    readProjectFile("src/ui/homeHero.js"),
-  ]);
-
-  assert.match(source, /mountHomeHero/);
-  assert.match(source, /\[data-home-hero\]/);
-  assert.match(source, /createLocalGameSession/);
-  assert.match(source, /createGameController/);
-  assert.match(source, /createCardGyroFloat/);
-  assert.doesNotMatch(heroSource, /cardGyroFloat|cardTilt|gesture|scheduler/i);
-  assert.doesNotMatch(
-    source,
-    /querySelectorAll\(["']\.home-card-stack .*card-root/,
-  );
 });

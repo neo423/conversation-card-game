@@ -19,7 +19,8 @@
     [data-status="cardFront"],
     [data-status="discarding"]
   ) {
-  --hint-flow-gap: 54px;
+  /* 26px of Card travel, then the pile that shows below the Card. */
+  --hint-flow-gap: calc(26px + (var(--game-card-width) * 0.15));
 }
 
 .game-table__header {
@@ -112,6 +113,19 @@
   justify-items: center;
 }
 
+/* Sits under the hint, clear of the swipe area above it. */
+.game-table__skip {
+  position: absolute;
+  z-index: 3;
+  top: calc(
+    var(--deck-anchor-y) + (var(--game-card-height) / 2) +
+      var(--hint-flow-gap) + 58px
+  );
+  inset-inline: 0;
+  width: max-content;
+  margin-inline: auto;
+}
+
 .game-table__deck {
   position: relative;
   z-index: 1;
@@ -172,11 +186,106 @@
   transition: opacity 320ms var(--ease-standard);
 }
 
-.table-deck__proxy:not(:last-child) {
-  --card-contact-shadow-resting-color: rgb(6 21 34 / 9%);
-  --card-floating-shadow-resting:
-    0 5px 13px rgba(6, 21, 34, 0.09),
-    0 1px 3px rgba(6, 21, 34, 0.06);
+/*
+ * The pile is a rendered 3D object, not a drawn one. Every proxy shows the
+ * same picture: two real sheets lying on the table, seen from 46 degrees
+ * above. One --stack-y step equals the height of those two sheets, so eight
+ * copies read as one solid pile while each stays free to move on its own.
+ * The picture is 460 units wide where the Card is 270 (369 when landscape) and
+ * its centre is the centre of the Card. Source: tools/deck-render.
+ */
+.table-deck__slab {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: calc(var(--game-card-width) * 460 / var(--deck-picture-card, 270));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+
+.table-deck__slab::before,
+.table-deck__slab::after {
+  position: absolute;
+  inset: 0;
+  background: center / 100% 100% no-repeat;
+}
+
+.table-deck__slab::after {
+  background-image: var(--deck-picture-slab);
+  content: "";
+}
+
+.game-table {
+  --deck-picture-slab: url("../assets/deck/slab-portrait.webp");
+  --deck-picture-shadow: url("../assets/deck/shadow-portrait.webp");
+  --deck-dealt-shift: calc(var(--game-card-width) * 0.215);
+}
+
+/*
+ * Only the lowest sheet still in the pile casts onto the table, so the shadow
+ * follows the pile instead of being painted eight times.
+ */
+.table-deck__proxy[data-deck-layer="retired"]
+  + .table-deck__proxy[data-deck-layer="active"]
+  > .table-deck__slab::before,
+.visually-hidden
+  + .table-deck__proxy[data-deck-layer="active"]
+  > .table-deck__slab::before {
+  background-image: var(--deck-picture-shadow);
+  content: "";
+}
+
+/*
+ * With a Card in hand the pile moves down, so its thick paper side shows below
+ * the Card. As sheets leave from the bottom it also sinks by their height, so
+ * it stays on the table instead of floating up.
+ */
+.game-table__deck-button {
+  translate: 0 calc(var(--deck-shift, 0px) + var(--deck-sink, 0px));
+}
+
+.game-table:is(
+    [data-status="drawing"],
+    [data-status="cardBack"],
+    [data-status="flipping"],
+    [data-status="cardFront"],
+    [data-status="discarding"]
+  )
+  .game-table__deck-button {
+  --deck-shift: var(--deck-dealt-shift);
+  transition: translate 420ms var(--ease-standard);
+}
+
+.game-table__deck[data-deck-depth="7"] {
+  --deck-sink: 4.3px;
+}
+
+.game-table__deck[data-deck-depth="6"] {
+  --deck-sink: 8.6px;
+}
+
+.game-table__deck[data-deck-depth="5"] {
+  --deck-sink: 12.9px;
+}
+
+.game-table__deck[data-deck-depth="4"] {
+  --deck-sink: 17.2px;
+}
+
+.game-table__deck[data-deck-depth="3"] {
+  --deck-sink: 21.5px;
+}
+
+.game-table__deck[data-deck-depth="2"] {
+  --deck-sink: 25.8px;
+}
+
+.game-table__deck[data-deck-depth="1"] {
+  --deck-sink: 30.1px;
+}
+
+.game-table__deck[data-deck-depth="0"] {
+  --deck-sink: 34.4px;
 }
 
 .game-table__active-card,
@@ -242,5 +351,39 @@
 @media (min-width: 768px) {
   .game-table {
     --game-card-width: min(42vw, calc(54dvh * 0.75), 300px);
+  }
+}
+
+/*
+ * Phones held sideways are too short for a readable 3:4 Card, so the Table
+ * switches the whole deck to a landscape Card. The shared Card recomposes
+ * itself from its own container; the Table only sets the geometry. The deeper
+ * status selector is needed to outrank the active-card hint gap above.
+ */
+@media (orientation: landscape) and (max-height: 480px) {
+  .game-table {
+    --card-ratio: 7 / 4;
+    --card-aspect-ratio: 7 / 4;
+    --game-card-width: min(70vw, calc(54dvh * 1.75));
+    --game-card-height: calc(var(--game-card-width) * 4 / 7);
+    --deck-picture-card: 369;
+    --deck-picture-slab: url("../assets/deck/slab-landscape.webp");
+    --deck-picture-shadow: url("../assets/deck/shadow-landscape.webp");
+    --deck-dealt-shift: calc(var(--game-card-width) * 0.08);
+  }
+
+  .game-table[data-status] {
+    --hint-flow-gap: calc(26px + (var(--game-card-width) * 0.045));
+  }
+
+}
+
+/* Short, wide windows have no room below the Card, but plenty beside it. */
+@media (orientation: landscape) and (max-height: 640px) {
+  .game-table__skip {
+    top: var(--deck-anchor-y);
+    inset-inline: calc(50% + (var(--game-card-width) / 2) + 24px) auto;
+    margin-block-start: calc(var(--touch-target) / -2);
+    margin-inline: 0;
   }
 }

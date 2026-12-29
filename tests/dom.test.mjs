@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+import { DECKS } from "../src/data/questionSchema.js";
 import { getDom } from "../src/ui/dom.js";
 
 const REQUIRED_SELECTORS = [
   '[data-screen="home"]',
   '[data-screen="table"]',
   '[data-action="start"]',
+  "[data-start-label]",
+  '[data-action="start-new"]',
   '[data-action="deck"]',
   "[data-deck-mount]",
   "[data-active-card-mount]",
@@ -20,11 +23,17 @@ const REQUIRED_SELECTORS = [
   '[data-action="secondary-menu"]',
   "[data-secondary-menu]",
   '[data-action="menu-reshuffle"]',
+  '[data-action="menu-order"]',
+  '[data-action="menu-change-deck"]',
+  "[data-deck-picker]",
+  '[data-action="skip"]',
   '[data-action="reload"]',
   "[data-game-live-region]",
   "[data-complete-panel]",
   "[data-complete-text]",
   "[data-complete-hint]",
+  '[data-action="play-again"]',
+  '[data-action="return-home"]',
   "[data-error-panel]",
   "[data-error-text]",
   "[data-home-brand-group]",
@@ -51,7 +60,7 @@ function createElement(attributes = {}) {
   };
 }
 
-function createContractDocument({ missingSelector = null, stackCount = 8 } = {}) {
+function createContractDocument({ missingSelector = null, stackCount = 8, deckCount = 3 } = {}) {
   const elements = new Map(
     REQUIRED_SELECTORS.map((selector) => [selector, createElement()]),
   );
@@ -60,12 +69,17 @@ function createContractDocument({ missingSelector = null, stackCount = 8 } = {})
   const stackCards = Array.from({ length: stackCount }, () =>
     createElement({ "aria-hidden": "true" }),
   );
+  const deckOptions = Array.from({ length: deckCount }, () => createElement());
 
   return {
     querySelector(selector) {
       return elements.get(selector) ?? null;
     },
     querySelectorAll(selector) {
+      if (selector === "[data-deck-option]") {
+        return deckOptions;
+      }
+
       return selector === "[data-deck-proxy]" ? stackCards : [];
     },
   };
@@ -154,6 +168,14 @@ test("getDom returns the complete stable production shell contract", () => {
     documentRef.querySelector("[data-complete-hint]"),
   );
   assert.equal(
+    dom.playAgainButton,
+    documentRef.querySelector('[data-action="play-again"]'),
+  );
+  assert.equal(
+    dom.returnHomeButton,
+    documentRef.querySelector('[data-action="return-home"]'),
+  );
+  assert.equal(
     dom.errorText,
     documentRef.querySelector("[data-error-text]"),
   );
@@ -211,6 +233,23 @@ test("getDom exposes the exact screen-transition target contract", () => {
       createContractDocument({ missingSelector: "[data-hint-region]" }),
     ),
     new Error("Missing required element: [data-hint-region]"),
+  );
+});
+
+test("Home offers exactly the decks the question set knows", async () => {
+  const html = await readProjectFile("index.html");
+  const values = [...html.matchAll(/<input\b[^>]*data-deck-option[^>]*>/g)]
+    .map(([input]) => {
+      assert.match(input, /type="radio"/);
+      assert.match(input, /name="deck"/);
+      return input.match(/value="([^"]+)"/)[1];
+    });
+
+  assert.deepEqual(values, DECKS.map(({ id }) => id));
+  assert.equal(getDom(createContractDocument()).deckOptions.length, 3);
+  assert.throws(
+    () => getDom(createContractDocument({ deckCount: 2 })),
+    /exactly 3 deck options/,
   );
 });
 
@@ -360,7 +399,7 @@ test("production table exposes the compact brand header and stable workspace mou
   }
   assert.match(
     tableStyles,
-    /--hint-flow-gap:\s*54px/,
+    /--hint-flow-gap:\s*calc\(26px \+ \(var\(--game-card-width\) \* 0\.15\)\)/,
   );
   assert.match(
     controlStyles,
@@ -394,7 +433,7 @@ test("production HTML owns one persistent decorative environment outside both sc
   );
 });
 
-test("production Home owns one editorial hierarchy and one Start action", async () => {
+test("production Home owns one editorial hierarchy and one visible Start action", async () => {
   const html = await readProjectFile("index.html");
   const homeMarker = html.indexOf('data-screen="home"');
   const homeStart = html.lastIndexOf("<section", homeMarker);
@@ -417,7 +456,9 @@ test("production Home owns one editorial hierarchy and one Start action", async 
     markers.map((marker) => home.indexOf(marker)),
     markers.map((marker) => home.indexOf(marker)).toSorted((a, b) => a - b),
   );
-  assert.equal((home.match(/<button\b/g) ?? []).length, 1);
+  // The second button only appears when a saved round is waiting.
+  assert.equal((home.match(/<button\b/g) ?? []).length, 2);
+  assert.match(home, /data-action="start-new"\s+hidden/);
   assert.equal((home.match(/data-action="start"/g) ?? []).length, 1);
   assert.doesNotMatch(
     home,

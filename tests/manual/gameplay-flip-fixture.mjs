@@ -30,7 +30,6 @@ function createElementRefs(root) {
     back: root.querySelector(".card-back"),
     questionFace: root.querySelector(".card-question-face"),
     edges: Object.freeze(Array.from(root.querySelectorAll(".card-edge"))),
-    numberText: root.querySelector(".card-question-face__number"),
     categoryText: root.querySelector(".card-question-face__category"),
     questionText: root.querySelector(".card-question-face__question"),
     divider: root.querySelector(".card-question-face__divider"),

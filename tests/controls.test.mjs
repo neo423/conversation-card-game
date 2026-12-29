@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { bindEntryAndDeckControls } from "../src/ui/controls.js";
+import {
+  bindDeckPicker,
+  bindEntryAndDeckControls,
+  bindRoundControls,
+} from "../src/ui/controls.js";
 import { createMotionAccessGate } from "../src/ui/startMotionGate.js";
 
 function createController() {
@@ -15,6 +19,9 @@ function createController() {
     "reveal",
     "discard",
     "restart",
+    "skipShuffle",
+    "skip",
+    "startNew",
   ]) {
     controller[method] = (...args) => {
       calls.push({ method, args });
@@ -115,7 +122,6 @@ test("deck click ignores every status outside its two intent states", () => {
   const ignoredStatuses = [
     "home",
     "deckEntering",
-    "shuffling",
     "drawing",
     "cardBack",
     "flipping",
@@ -237,4 +243,67 @@ test("fails fast when a required binding dependency is missing", () => {
     }),
     new TypeError("Entry and deck controls require a Session."),
   );
+});
+
+test("a deck click during the shuffle skips it, but a double click does not", () => {
+  const fixture = createFixture("shuffling");
+  const cleanup = bindEntryAndDeckControls({
+    elements: fixture.elements,
+    controller: fixture.controllerFixture.controller,
+    session: fixture.session,
+  });
+  const click = (detail) => fixture.elements.deckButton.dispatchEvent(
+    Object.assign(new Event("click"), { detail }),
+  );
+
+  // Event has no detail of its own, so the assigned value is what a real
+  // MouseEvent would report as its click count.
+  click(2);
+  assert.equal(fixture.controllerFixture.count("skipShuffle"), 0);
+  click(1);
+  assert.equal(fixture.controllerFixture.count("skipShuffle"), 1);
+  cleanup();
+});
+
+test("round controls route their two intents and clean up", () => {
+  const { controller, calls } = createController();
+  const elements = {
+    startNewButton: new EventTarget(),
+    skipButton: new EventTarget(),
+  };
+  const cleanup = bindRoundControls({ elements, controller });
+
+  elements.startNewButton.dispatchEvent(new Event("click"));
+  elements.skipButton.dispatchEvent(new Event("click"));
+  assert.deepEqual(calls.map(({ method }) => method), ["startNew", "skip"]);
+
+  cleanup();
+  elements.skipButton.dispatchEvent(new Event("click"));
+  assert.equal(calls.length, 2);
+  assert.throws(() => bindRoundControls({ elements, controller: {} }), TypeError);
+  assert.throws(() => bindRoundControls({ controller }), TypeError);
+});
+
+test("the deck picker reports the chosen option until it is cleaned up", () => {
+  const deckPicker = new EventTarget();
+  const chosen = [];
+  const cleanup = bindDeckPicker({
+    elements: { deckPicker },
+    onSelect: (deckId) => chosen.push(deckId),
+  });
+  const choose = (value) => {
+    const event = new Event("change");
+
+    Object.defineProperty(event, "target", { value: { value } });
+    deckPicker.dispatchEvent(event);
+  };
+
+  choose("partner");
+  assert.deepEqual(chosen, ["partner"]);
+
+  cleanup();
+  choose("friends");
+  assert.deepEqual(chosen, ["partner"]);
+  assert.throws(() => bindDeckPicker({ elements: { deckPicker } }), TypeError);
+  assert.throws(() => bindDeckPicker({ onSelect() {} }), TypeError);
 });
