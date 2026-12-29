@@ -285,7 +285,7 @@ test("theme-color matches the rendered page background token", async () => {
   );
 });
 
-test("the document carries release and G423 Studio authorship metadata", async () => {
+test("the document carries release and Kuanyu Studio authorship metadata", async () => {
   const html = await readProjectFile("index.html");
 
   assert.match(html, /<html\s+lang="zh-Hant">/);
@@ -297,12 +297,12 @@ test("the document carries release and G423 Studio authorship metadata", async (
   assert.match(html, /<meta\s+name="color-scheme"\s+content="light"/);
   assert.match(
     html,
-    /<meta\s+name="author"\s+content="G423 Studio"/,
+    /<meta\s+name="author"\s+content="Kuanyu Studio"/,
     "the production document must identify its studio",
   );
   assert.match(
     html,
-    /<meta\s+name="copyright"\s+content="© 2026 G423 Studio\. All rights reserved\."/,
+    /<meta\s+name="copyright"\s+content="© 2026 Kuanyu Studio\. All rights reserved\."/,
     "the production document must carry the approved copyright notice",
   );
 
@@ -378,21 +378,18 @@ test("social metadata does not replace the product name with the studio name", a
   assert.match(markup, /<title>我們還沒聊過 \| Stories We Never Asked<\/title>/);
 });
 
-test("the release candidate ships noindex, nofollow", async () => {
+test("the public site allows search indexing", async () => {
   const html = await readProjectFile("index.html");
   const robots = stripComments(html).match(
     /<meta\s+name="robots"\s+content="([^"]+)"/,
   );
 
   assert.ok(robots, "Expected a robots meta");
-  assert.equal(robots[1], "noindex, nofollow");
+  assert.equal(robots[1], "index, follow");
 
-  // It is a Release Candidate hold, not a permanent policy, so the reason has
-  // to be visible to whoever flips it.
-  assert.match(html, /Release Candidate/);
+  assert.doesNotMatch(html, /noindex/);
 
-  // A blocked crawler makes a sitemap meaningless; it stays out until the
-  // indexing decision is made.
+  // One indexable page needs neither file, and a stray robots.txt could block it.
   assert.equal(await exists("sitemap.xml"), false);
   assert.equal(await exists("robots.txt"), false);
 });
@@ -401,8 +398,8 @@ test("the release candidate ships noindex, nofollow", async () => {
  * R-2  Licensing
  * ------------------------------------------------------------------ */
 
-const COPYRIGHT_HOLDER = "G423 Studio";
-const COPYRIGHT_NOTICE = "© 2026 G423 Studio. All rights reserved.";
+const COPYRIGHT_HOLDER = "Kuanyu Studio";
+const COPYRIGHT_NOTICE = "© 2026 Kuanyu Studio. All rights reserved.";
 const LEGACY_COPYRIGHT_HOLDER = /Copyright © 2026 Gary|\bGary, the copyright holder\b/;
 
 test("LICENSE.md reserves first-party rights and nothing else", async () => {
@@ -467,7 +464,7 @@ test("the vendored GSAP licence and provenance survive verbatim", async () => {
   assert.match(source, /3\.12\.5/);
 
   // Neither upstream file may be rewritten to name this project's holder.
-  assert.doesNotMatch(license, /G423 Studio/);
+  assert.doesNotMatch(license, /Kuanyu Studio/);
 });
 
 /* ------------------------------------------------------------------ *
@@ -493,7 +490,7 @@ test("the manifest keeps the work title separate from the studio name", async ()
     "the English subtitle belongs in the description, not the name",
   );
 
-  assert.doesNotMatch(JSON.stringify(manifest), /G423 Studio/);
+  assert.doesNotMatch(JSON.stringify(manifest), /Kuanyu Studio/);
 });
 
 test("the manifest resolves correctly even below an origin root", async () => {
@@ -620,7 +617,7 @@ test("the README covers every public section without leaking internals", async (
   assert.doesNotMatch(readme, LEGACY_COPYRIGHT_HOLDER);
 });
 
-test("package metadata names G423 Studio without renaming the app", async () => {
+test("package metadata names Kuanyu Studio without renaming the app", async () => {
   const packageManifest = JSON.parse(await readProjectFile("package.json"));
 
   assert.equal(packageManifest.name, "conversation-card-game");

@@ -1,6 +1,6 @@
 # License
 
-**© 2026 G423 Studio. All rights reserved.**
+**© 2026 Kuanyu Studio. All rights reserved.**
 
 This is a proprietary licence. It is not an open-source licence and it grants
 no redistribution rights.
@@ -75,9 +75,8 @@ other liability arising from the work or its use.
 
 ## 6. Permission requests
 
-Written permission may be granted for uses not covered by section 3. A contact
-channel has not been published yet; until it is, requests should be directed to
-the copyright holder through the channel by which you received this work.
+Written permission may be granted for uses not covered by section 3. Send
+requests to hello@kuanyu.app.
 
 ---
 

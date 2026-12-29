@@ -242,7 +242,7 @@ Cloudflare Pages 會從站點根目錄提供網站。產品仍刻意使用文件
 | 四張正式背景素材 | 尚未提供，目前以程式繪製的環境層替代 |
 | 社群分享圖與 `canonical`、`og:url`、`og:image` | 需要正式部署網址後才能填入，目前不放任何假網址 |
 | `og:site_name` | 需要最終品牌名稱 |
-| 搜尋引擎索引政策 | Release Candidate 期間為 `noindex, nofollow`；`sitemap.xml` 待索引政策確定後再決定 |
+| 搜尋引擎索引政策 | 2026-12-30 起開放收錄（`index, follow`）；只有單一頁面，目前不放 `sitemap.xml` |
 | 品牌名稱與頁尾 | 尚未定案；為維持首頁一屏構圖，目前不加頁尾 |
 | Cloudflare Pages 正式部署 | release artifact build 已備妥；尚未連接 remote 或 Cloudflare，也尚未部署 |
 | 跨瀏覽器與實機認證 | 尚未於實體裝置與多家瀏覽器完成驗證 |
@@ -251,7 +251,7 @@ Cloudflare Pages 會從站點根目錄提供網站。產品仍刻意使用文件
 
 ## 授權與第三方聲明
 
-**© 2026 G423 Studio. All rights reserved.**
+**© 2026 Kuanyu Studio. All rights reserved.**
 
 本專案的第一方內容採 **All Rights Reserved**。儲存庫公開可見是為了讓人閱讀與評估這份作品，但這**不代表**授予任何重製、修改、再散布或商業使用的權利。未經書面同意，請勿複製、改作、轉載或商業使用。
 

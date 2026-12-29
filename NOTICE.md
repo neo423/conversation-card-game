@@ -4,7 +4,7 @@ This project redistributes the third-party components listed below.
 
 These components are **not** covered by [LICENSE.md](LICENSE.md). They remain
 the property of their respective owners and are governed by their own licences.
-G423 Studio, the copyright holder of the first-party work in this repository, **does
+Kuanyu Studio, the copyright holder of the first-party work in this repository, **does
 not own** any of them and makes no claim to their copyright, trademarks or
 licence terms.
 

@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 export const ARTIFACT_ALLOWLIST = Object.freeze({
   files: Object.freeze([
     "index.html",
+    "privacy.html",
     "manifest.webmanifest",
     "LICENSE.md",
     "NOTICE.md",
