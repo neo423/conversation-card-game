@@ -294,7 +294,7 @@ test("the document carries release and Kuanyu Studio authorship metadata", async
   assert.match(html, /<meta\s+charset="UTF-8"/);
   assert.match(
     html,
-    /<meta\s+name="viewport"\s+content="width=device-width, initial-scale=1"/,
+    /<meta\s+name="viewport"\s+content="width=device-width, initial-scale=1, viewport-fit=cover"/,
   );
   assert.match(html, /<meta\s+name="color-scheme"\s+content="light"/);
   assert.match(

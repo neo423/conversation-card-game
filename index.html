@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="author" content="Kuanyu Studio" />
@@ -63,6 +63,9 @@
     <link rel="stylesheet" href="./styles/table.css" />
     <link rel="stylesheet" href="./styles/controls.css" />
     <link rel="stylesheet" href="./styles/motion.css" />
+    <link rel="stylesheet" href="./styles/full-bleed.css" />
+    <!-- Blocking on purpose: it sets the resting position before the first paint. -->
+    <script src="./src/fullBleed.js" data-page="screen"></script>
   </head>
   <body>
     <main
