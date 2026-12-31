@@ -19,6 +19,7 @@
 | `manifest.webmanifest` | 檔案 | 由 `index.html` 以 `rel="manifest"` 載入；`start_url`／`scope` 為相對路徑，於子路徑正確解析 |
 | `LICENSE.md` | 檔案 | 第一方 All Rights Reserved 條款，須隨作品散布 |
 | `NOTICE.md` | 檔案 | 第三方聲明，須隨其所描述的程式碼散布 |
+| `_headers` | 檔案 | Cloudflare Pages 的回應標頭設定（禁止外站以 iframe 嵌入）；部署時讀取，不會對外提供 |
 | `styles/` | 目錄（9 個 CSS） | 全部由 `index.html` 直接載入 |
 | `src/` | 目錄（28 個 JS 模組） | ES module 圖從 `src/main.js` 展開，全部可達 |
 | `data/` | 目錄 | 執行期唯一的資料請求 `./data/questions.json` |

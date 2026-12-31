@@ -31,6 +31,8 @@ export const ARTIFACT_ALLOWLIST = Object.freeze({
     "manifest.webmanifest",
     "LICENSE.md",
     "NOTICE.md",
+    /* Response headers for Cloudflare Pages: read at deploy time, never served. */
+    "_headers",
   ]),
   directories: Object.freeze([
     "assets/deck",
