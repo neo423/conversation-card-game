@@ -84,6 +84,20 @@ export class BuildError extends Error {
  * Reference extraction
  * ------------------------------------------------------------------ */
 
+/*
+ * A canonical link names the page's official address; the browser never loads
+ * it. Only links to this origin are dropped, so a canonical pointing anywhere
+ * else is still reported as a remote reference.
+ */
+export const OFFICIAL_ORIGIN = "https://cards.kuanyu.app";
+
+export function withoutCanonical(html) {
+  return html.replace(
+    /<link rel="canonical" href="([^"]*)" \/>/g,
+    (tag, href) => (href.startsWith(`${OFFICIAL_ORIGIN}/`) ? "" : tag),
+  );
+}
+
 /* References we never resolve on disk. */
 function isExternal(spec) {
   return spec === ""
@@ -111,7 +125,9 @@ function referencesIn(relativePath, source) {
   const extension = path.posix.extname(relativePath);
 
   if (extension === ".html") {
-    for (const [, spec] of source.matchAll(/(?:href|src)="([^"]+)"/g)) {
+    for (const [, spec] of withoutCanonical(source).matchAll(
+      /(?:href|src)="([^"]+)"/g,
+    )) {
       push(spec, "markup");
     }
   } else if (extension === ".css") {

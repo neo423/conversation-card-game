@@ -386,6 +386,25 @@ test("a remote reference fails the build", () => {
   }
 });
 
+test("a canonical link to another origin fails the build", () => {
+  const root = stageFixture("canonical");
+  const indexPath = path.join(root, "index.html");
+
+  writeFileSync(
+    indexPath,
+    readFileSyncText(indexPath).replace(
+      "</head>",
+      '<link rel="canonical" href="https://cards.kuanyu.app.example.com/" /></head>',
+    ),
+  );
+
+  try {
+    expectFailure(root, /remote or non-file target/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a manifest icon pointing at nothing fails the build", () => {
   const root = stageFixture("manifest-icon");
   const manifestPath = path.join(root, "manifest.webmanifest");
