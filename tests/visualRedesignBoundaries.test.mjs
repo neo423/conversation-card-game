@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
-import { withoutCanonical } from "../tools/build-release.mjs";
+import { withoutCanonical, withoutFeedbackLink } from "../tools/build-release.mjs";
 
 const ANIMATION_CONTEXT_METHODS = Object.freeze([
   "discardCard",
@@ -91,7 +91,7 @@ test("production never imports a manual fixture or a remote resource", async () 
 
   assert.doesNotMatch(html, /tests\/manual/);
   assert.doesNotMatch(
-    withoutCanonical(html),
+    withoutFeedbackLink(withoutCanonical(html)),
     /https?:\/\/(?!www\.w3\.org)/,
   );
 
