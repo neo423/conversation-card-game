@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
+import { withoutCanonical } from "../tools/build-release.mjs";
+
 const ANIMATION_CONTEXT_METHODS = Object.freeze([
   "discardCard",
   "drawCard",
@@ -88,7 +90,10 @@ test("production never imports a manual fixture or a remote resource", async () 
   }
 
   assert.doesNotMatch(html, /tests\/manual/);
-  assert.doesNotMatch(html, /https?:\/\/(?!www\.w3\.org)/);
+  assert.doesNotMatch(
+    withoutCanonical(html),
+    /https?:\/\/(?!www\.w3\.org)/,
+  );
 
   for (const name of styleFiles) {
     const source = await readProjectFile(`styles/${name}`);

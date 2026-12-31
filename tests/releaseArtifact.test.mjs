@@ -17,6 +17,7 @@ import {
   ARTIFACT_ALLOWLIST,
   ARTIFACT_DENYLIST,
   isAllowlisted,
+  withoutCanonical,
 } from "../tools/build-release.mjs";
 
 /*
@@ -54,7 +55,7 @@ async function exists(relativePath) {
 /* Every href/src the production document loads. */
 function collectDocumentReferences(html) {
   return [
-    ...html.matchAll(/(?:href|src)="([^"]+)"/g),
+    ...withoutCanonical(html).matchAll(/(?:href|src)="([^"]+)"/g),
   ].map((match) => match[1]);
 }
 
@@ -236,7 +237,7 @@ test("production loads nothing from a remote origin", async () => {
     "card", "home", "table", "controls", "motion",
   ];
 
-  assert.doesNotMatch(html, /(?:href|src)="https?:/);
+  assert.doesNotMatch(withoutCanonical(html), /(?:href|src)="https?:/);
 
   for (const name of styles) {
     const css = await readProjectFile(`styles/${name}.css`);
@@ -336,7 +337,7 @@ function stripComments(html) {
   return html.replace(/<!--[\s\S]*?-->/g, "");
 }
 
-test("no fake canonical, og:url or og:image ships before the URL is known", async () => {
+test("canonical names the official address while og:url and og:image stay pending", async () => {
   const html = await readProjectFile("index.html");
   const markup = stripComments(html);
 
@@ -344,15 +345,25 @@ test("no fake canonical, og:url or og:image ships before the URL is known", asyn
     assert.doesNotMatch(
       markup,
       new RegExp(`property="${property}"`),
-      `${property} must wait for the real deployment URL`,
+      `${property} is still pending`,
     );
   }
 
-  assert.doesNotMatch(
-    markup,
-    /<link[^>]+rel="canonical"/,
-    "canonical must wait for the real deployment URL",
-  );
+  // The old pages.dev address still serves the game, so each page names its
+  // official address for search engines.
+  for (const [page, url] of [
+    ["index.html", "https://cards.kuanyu.app/"],
+    ["privacy.html", "https://cards.kuanyu.app/privacy"],
+  ]) {
+    const links = stripComments(await readProjectFile(page)).match(
+      /<link[^>]+rel="canonical"[^>]*>/g,
+    );
+    assert.deepEqual(
+      links,
+      [`<link rel="canonical" href="${url}" />`],
+      `${page} must declare exactly one canonical URL`,
+    );
+  }
 
   // The outstanding work is tracked in the release document, not in shipped
   // markup, so production HTML must stay free of pending-work commentary.
