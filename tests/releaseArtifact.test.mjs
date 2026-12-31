@@ -18,6 +18,7 @@ import {
   ARTIFACT_DENYLIST,
   isAllowlisted,
   withoutCanonical,
+  withoutFeedbackLink,
 } from "../tools/build-release.mjs";
 
 /*
@@ -55,7 +56,7 @@ async function exists(relativePath) {
 /* Every href/src the production document loads. */
 function collectDocumentReferences(html) {
   return [
-    ...withoutCanonical(html).matchAll(/(?:href|src)="([^"]+)"/g),
+    ...withoutFeedbackLink(withoutCanonical(html)).matchAll(/(?:href|src)="([^"]+)"/g),
   ].map((match) => match[1]);
 }
 
@@ -237,7 +238,7 @@ test("production loads nothing from a remote origin", async () => {
     "card", "home", "table", "controls", "motion",
   ];
 
-  assert.doesNotMatch(withoutCanonical(html), /(?:href|src)="https?:/);
+  assert.doesNotMatch(withoutFeedbackLink(withoutCanonical(html)), /(?:href|src)="https?:/);
 
   for (const name of styles) {
     const css = await readProjectFile(`styles/${name}.css`);

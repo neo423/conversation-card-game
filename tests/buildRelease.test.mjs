@@ -405,6 +405,25 @@ test("a canonical link to another origin fails the build", () => {
   }
 });
 
+test("the feedback address is allowed as a link only", () => {
+  const root = stageFixture("feedback");
+  const indexPath = path.join(root, "index.html");
+
+  writeFileSync(
+    indexPath,
+    readFileSyncText(indexPath).replace(
+      "</head>",
+      '<script src="https://kuanyu.app/feedback?work=cards"></script></head>',
+    ),
+  );
+
+  try {
+    expectFailure(root, /remote or non-file target/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a manifest icon pointing at nothing fails the build", () => {
   const root = stageFixture("manifest-icon");
   const manifestPath = path.join(root, "manifest.webmanifest");

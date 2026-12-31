@@ -414,7 +414,8 @@ test("production markup exposes only the approved v1 secondary actions", async (
   assert.match(mount, /aria-haspopup="menu"/);
   assert.match(mount, /aria-expanded="false"/);
   assert.match(mount, /role="menu"/);
-  assert.equal((mount.match(/role="menuitem"/g) ?? []).length, 3);
+  assert.equal((mount.match(/role="menuitem"/g) ?? []).length, 4);
+  assert.match(mount, /href="https:\/\/kuanyu\.app\/feedback\?work=cards"/);
   assert.match(mount, /href="\.\/privacy\.html"/);
   assert.equal((mount.match(/role="menuitemcheckbox"/g) ?? []).length, 1);
   assert.match(mount, />\s*完全隨機出題\s*</);

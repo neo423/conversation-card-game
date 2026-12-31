@@ -100,6 +100,17 @@ export function withoutCanonical(html) {
   );
 }
 
+/*
+ * The studio's feedback form is a page the player chooses to open, not
+ * something this page loads. Only an <a> to this exact address is dropped, so
+ * a script, stylesheet or image from anywhere else is still reported.
+ */
+export const FEEDBACK_URL = "https://kuanyu.app/feedback?work=cards";
+
+export function withoutFeedbackLink(html) {
+  return html.replace(/<a\s[^>]*>/g, (tag) => tag.replace(`href="${FEEDBACK_URL}"`, ""));
+}
+
 /* References we never resolve on disk. */
 function isExternal(spec) {
   return spec === ""
@@ -127,7 +138,7 @@ function referencesIn(relativePath, source) {
   const extension = path.posix.extname(relativePath);
 
   if (extension === ".html") {
-    for (const [, spec] of withoutCanonical(source).matchAll(
+    for (const [, spec] of withoutFeedbackLink(withoutCanonical(source)).matchAll(
       /(?:href|src)="([^"]+)"/g,
     )) {
       push(spec, "markup");
